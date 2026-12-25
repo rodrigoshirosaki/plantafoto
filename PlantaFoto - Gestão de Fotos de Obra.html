@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantaFoto — Gestão de Fotos de Obra</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .blueprint-grid-bg {
+      background-color: #f1f5f9;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .cursor-add-pin {
+      cursor: crosshair !important;
+    }
+
+    .cursor-grab-pan {
+      cursor: grab;
+    }
+
+    .cursor-grab-pan:active {
+      cursor: grabbing;
+    }
+
+    #planStage {
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .pin-marker {
+      transform: translate(-50%, -100%);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pin-marker:hover {
+      transform: translate(-50%, -108%) scale(1.1);
+      z-index: 40;
+    }
+
+    .dropzone-active {
+      border-color: #f59e0b !important;
+      background-color: #fffbeb !important;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #printReportArea {
+        display: block !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- ==================== CABEÇALHO SUPERIOR ==================== -->
+  <header class="no-print bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Logo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Planta<span class="text-amber-400">Foto</span></h1>
+          <p class="hidden sm:block text-[11px] text-slate-400 font-medium">Fidelidade 100% ao PDF original da obra</p>
+        </div>
+      </div>
+
+      <!-- Seletor de Planta (Desktop) -->
+      <div id="planSelectorDesktopWrap" class="hidden md:flex items-center gap-2 flex-1 max-w-md mx-2">
+        <label for="planSelectorDesktop" class="text-xs text-slate-400 font-medium shrink-0">Planta:</label>
+        <select id="planSelectorDesktop" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500 truncate"></select>
+      </div>
+
+      <!-- Ações Principais -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnQuickBatchTab" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition" title="Abrir Upload em Lote">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+          </svg>
+          <span class="hidden sm:inline">Lote de Fotos</span>
+          <span id="headerBatchBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-slate-950 rounded-full leading-none">0</span>
+        </button>
+
+        <label class="cursor-pointer inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shadow-sm" title="Carregar PDF ou imagem original da planta">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <span class="hidden sm:inline">Abrir PDF / Imagem</span>
+          <span class="sm:hidden">Abrir</span>
+          <input id="quickFileInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" class="hidden" />
+        </label>
+
+        <button id="btnOpenUploadPlan" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span class="hidden sm:inline">Nova Planta</span>
+        </button>
+
+        <button id="btnExportReport" disabled class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+          </svg>
+          <span class="hidden sm:inline">Exportar Relatório</span>
+          <span class="sm:hidden">PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Seletor de Planta (Mobile) -->
+    <div id="planSelectorMobileWrap" class="md:hidden px-3 pb-2.5 hidden">
+      <select id="planSelectorMobile" class="w-full bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <nav class="bg-slate-800/95 border-t border-slate-700/80 px-3 sm:px-6">
+      <div class="max-w-[1600px] mx-auto flex items-center gap-1 overflow-x-auto">
+        <button data-tab="plan" class="nav-tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition shrink-0 border-amber-400 text-amber-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z" />
+          </svg>
+          Planta
+        </button>
+        <button data-tab="batch" class="nav-tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition shrink-0 border-transparent text-slate-300 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          Upload em Lote
+          <span id="tabBatchBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-slate-950 rounded-full leading-none">0</span>
+        </button>
+        <button data-tab="stages" class="nav-tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition shrink-0 border-transparent text-slate-300 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z" />
+          </svg>
+          Etapas
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Banner de posicionamento de novo pino vindo do Upload em Lote -->
+  <div id="batchPlaceBanner" class="no-print hidden bg-amber-500 text-slate-950 px-3 sm:px-6 py-2.5 border-b border-amber-600 shadow-sm">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-slate-950 animate-pulse"></span>
+        <span id="batchPlaceBannerText">Toque na planta onde deseja posicionar o novo pino com as fotos selecionadas.</span>
+      </div>
+      <button id="btnCancelBatchPlacement" class="bg-slate-950 text-white hover:bg-slate-800 px-3 py-1 rounded-lg text-xs font-semibold transition">
+        Cancelar
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== BARRA DE FERRAMENTAS & FILTROS ==================== -->
+  <div id="toolbarBar" class="no-print bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 hidden">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <!-- Modos -->
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Modo:</span>
+        <button id="btnModeSelect" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.042 21.672L13.684 16.6m0 0l-2.51 2.225.569-9.47 5.227 7.917-3.286-.672zM12 2.25V4.5m5.834.166l-1.591 1.591M20.25 10.5H18M7.757 14.743l-1.59 1.59M6 10.5H3.75m4.007-4.243l-1.59-1.59" />
+          </svg>
+          Selecionar / Pan
+        </button>
+        <button id="btnModeAdd" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-amber-100 hover:text-amber-900 border border-slate-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Adicionar Pino
+        </button>
+        <span id="modeHintBadge" class="hidden sm:inline-flex items-center text-[11px] font-medium text-slate-500 ml-1">
+          Clique em um pino ou arraste para navegar
+        </span>
+      </div>
+
+      <!-- Filtros por Etapa -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0">Etapa:</span>
+        <div id="filterChipsContainer" class="flex items-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ÁREA PRINCIPAL ==================== -->
+  <main class="no-print flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto">
+
+    <!-- Canvas da Planta Baixa / Estado Inicial de Upload -->
+    <section class="flex-1 blueprint-grid-bg p-3 sm:p-5 flex flex-col items-center justify-center min-h-[70vh] overflow-hidden">
+
+      <!-- ESTADO INICIAL: Nenhuma planta carregada -->
+      <div id="emptyStateContainer" class="w-full max-w-xl mx-auto">
+        <div id="dropzoneBox" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-10 text-center shadow-sm transition hover:border-amber-400">
+          <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4 shadow-inner">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Carregue a Planta Original do Projeto</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed max-w-md mx-auto">
+            Arraste e solte aqui o arquivo <strong>PDF original</strong> (ex.: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono text-[11px]">CBL-ARQ-EX-002-DCT-TER-PLA-R06.pdf</code>) ou uma imagem <strong>JPG/PNG</strong>.
+            A planta será exibida fielmente com 100% das cotas, cores e carimbo originais.
+          </p>
+
+          <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <label class="cursor-pointer w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-6 py-3 rounded-xl shadow-md transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              Selecionar Arquivo PDF / Imagem
+              <input id="emptyStateFileInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" class="hidden" />
+            </label>
+          </div>
+
+          <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px] text-slate-500">
+            <div class="flex flex-col items-center gap-1">
+              <span class="font-bold text-slate-700">Alta Nitidez</span>
+              <span>Scale 2.5x via pdf.js</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span class="font-bold text-slate-700">Multi-Páginas</span>
+              <span>Escolha qual página abrir</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span class="font-bold text-slate-700">Salvo Local</span>
+              <span>IndexedDB automático</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISUALIZADOR DA PLANTA REAL -->
+      <div id="viewerContainer" class="hidden w-full max-w-6xl flex-col items-center">
+        <!-- Barra superior do canvas -->
+        <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="activePlanTitle" class="text-sm sm:text-base font-bold text-slate-800 truncate">Planta da Obra</h2>
+            <p id="activePlanStats" class="text-xs text-slate-500">0 pinos registrados • 0 fotos</p>
+          </div>
+          <div class="flex items-center flex-wrap gap-2 text-[11px] text-slate-600">
+            <div class="inline-flex items-center bg-white rounded-lg border border-slate-300 shadow-sm overflow-hidden">
+              <button id="btnZoomOut" title="Diminuir zoom" class="px-2.5 py-1 hover:bg-slate-100 font-bold text-slate-700 border-r border-slate-200 transition">−</button>
+              <span id="zoomLevelText" class="px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 min-w-[52px] text-center">100%</span>
+              <button id="btnZoomIn" title="Aumentar zoom" class="px-2.5 py-1 hover:bg-slate-100 font-bold text-slate-700 border-l border-slate-200 transition">+</button>
+              <button id="btnZoomReset" title="Resetar zoom e posição" class="px-2.5 py-1 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 border-l border-slate-200 transition">Resetar</button>
+            </div>
+
+            <button id="btnDeleteActivePlan" title="Excluir esta planta" class="inline-flex items-center gap-1 bg-white hover:bg-red-50 text-red-600 px-2.5 py-1 rounded-lg border border-red-200 font-medium transition shadow-sm">
+              Remover Planta
+            </button>
+
+            <span id="storageBadge" class="inline-flex items-center gap-1 bg-white/90 px-2.5 py-1 rounded-lg border border-slate-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Salvo no IndexedDB
+            </span>
+          </div>
+        </div>
+
+        <!-- Viewport com Zoom / Pan (mouse e toque) -->
+        <div id="planViewport" class="relative w-full h-[64vh] sm:h-[70vh] bg-slate-200/80 rounded-xl shadow-inner border border-slate-300 overflow-hidden select-none flex items-center justify-center touch-none">
+          <div id="planStage" class="w-full h-full flex items-center justify-center">
+            <div id="planContainer" class="relative inline-block max-w-full max-h-full bg-white rounded-md shadow-md border border-slate-300 overflow-hidden select-none">
+              <img id="planImage" src="" alt="Planta Baixa Original" class="block w-auto max-w-full max-h-[68vh] h-auto pointer-events-none select-none" draggable="false" />
+              <div id="pinsLayer" class="absolute inset-0"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="mt-2.5 text-[11px] text-slate-500 text-center max-w-2xl">
+          Use a roda do mouse ou <strong>+ / −</strong> para dar zoom, arraste para mover a planta e ative <strong>Adicionar Pino</strong> para clicar em qualquer ponto. Coordenadas salvas em <code class="bg-white/80 px-1 rounded">x%, y%</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Painel Lateral de Detalhes do Pino / Lista -->
+    <aside id="sidebarPanel" class="hidden w-full lg:w-[400px] xl:w-[430px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex-col max-h-none lg:max-h-[calc(100vh-158px)] lg:sticky lg:top-[158px]">
+      <div id="sidebarContent" class="p-4 overflow-y-auto flex-1"></div>
+    </aside>
+  </main>
+
+  <!-- ==================== ABA: UPLOAD EM LOTE (INBOX DE FOTOS) ==================== -->
+  <section id="batchTabView" class="no-print hidden flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 pb-28">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Upload em Lote — Inbox de Fotos</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Suba várias fotos da galeria do celular de uma só vez, selecione um grupo e associe a um pino existente ou crie um novo pino na planta.
+          </p>
+        </div>
+        <label class="cursor-pointer inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm px-5 py-3 rounded-xl shadow transition shrink-0">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          Selecionar Fotos da Galeria
+          <input id="batchFileInput" type="file" multiple accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <button id="btnBatchSelectAll" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">Selecionar todas</button>
+          <button id="btnBatchClearSelection" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">Limpar seleção</button>
+        </div>
+        <span id="batchCountInfo" class="text-slate-500 font-medium">0 fotos pendentes</span>
+      </div>
+    </div>
+
+    <div id="batchPhotosGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4"></div>
+
+    <div id="batchEmptyState" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+        </svg>
+      </div>
+      <p class="text-sm font-bold text-slate-700">Nenhuma foto pendente na fila</p>
+      <p class="text-xs text-slate-500 mt-1">Clique em <strong>Selecionar Fotos da Galeria</strong> para enviar várias fotos de uma só vez.</p>
+    </div>
+
+    <!-- Barra fixa de ação para fotos selecionadas -->
+    <div id="batchActionBar" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900 text-white border-t border-slate-700 shadow-2xl px-4 py-3">
+      <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="batchSelectedBadge" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs">0</span>
+          <span class="text-xs sm:text-sm font-semibold">foto(s) selecionada(s) para agrupar</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnBatchAssignExisting" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-900 font-semibold text-xs px-4 py-2 rounded-lg transition">
+            Associar a Pino Existente
+          </button>
+          <button id="btnBatchCreateNewPin" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg transition shadow">
+            Criar Novo Pino e Posicionar na Planta
+          </button>
+          <button id="btnBatchRemoveSelected" class="inline-flex items-center gap-1.5 bg-red-600/90 hover:bg-red-700 text-white font-semibold text-xs px-3 py-2 rounded-lg transition">
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ABA: GERENCIAMENTO DE ETAPAS ==================== -->
+  <section id="stagesTabView" class="no-print hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Gerenciar Etapas da Obra</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Crie, edite nomes/cores ou exclua etapas. Alterações atualizam automaticamente todos os pinos e filtros.
+          </p>
+        </div>
+        <button id="btnOpenNewStageForm" class="inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-sm shrink-0">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Nova Etapa
+        </button>
+      </div>
+
+      <!-- Formulário inline de Criar / Editar Etapa -->
+      <form id="stageForm" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 id="stageFormTitle" class="text-xs font-bold uppercase tracking-wider text-slate-700">Nova Etapa</h3>
+          <button type="button" id="btnCancelStageForm" class="text-xs text-slate-500 hover:text-slate-800 font-semibold">Cancelar</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Etapa</label>
+            <input id="stageNameInput" type="text" required placeholder="Ex.: Pintura, Marcenaria, Impermeabilização" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cor</label>
+            <div class="flex items-center gap-2">
+              <input id="stageColorInput" type="color" value="#0284c7" class="w-10 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white" />
+              <div id="stageColorPalette" class="flex flex-wrap gap-1"></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-4 py-2 rounded-lg shadow-sm transition">
+            Salvar Etapa
+          </button>
+        </div>
+      </form>
+
+      <div id="stagesListContainer" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: ASSOCIAR LOTE A PINO EXISTENTE ==================== -->
+  <div id="batchAssignModal" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-bold">Associar Fotos a Pino Existente</h3>
+        <button id="btnCloseBatchAssignModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="formBatchAssignExisting" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Selecione o Pino</label>
+          <select id="batchExistingPinSelect" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Legenda padrão (opcional)</label>
+          <input id="batchAssignCaption" type="text" placeholder="Ex.: Vistoria da semana" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Autor</label>
+          <input id="batchAssignAuthor" type="text" value="Equipe de Obra" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelBatchAssignModal" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow-sm">Confirmar Agrupamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CRIAR NOVO PINO A PARTIR DO LOTE ==================== -->
+  <div id="batchNewPinModal" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Criar Novo Pino com Fotos do Lote</h3>
+          <p id="batchNewPinSubtitle" class="text-[11px] text-amber-400"></p>
+        </div>
+        <button id="btnCloseBatchNewPinModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="formBatchNewPin" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título do Ponto</label>
+          <input id="batchPinTitleInput" type="text" required placeholder="Ex.: Passagem de conduítes sala" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ambiente / Cômodo</label>
+            <input id="batchPinRoomInput" type="text" required placeholder="Ex.: Living" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Etapa</label>
+            <select id="batchPinCategoryInput" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observações</label>
+          <textarea id="batchPinDescInput" rows="2" placeholder="Detalhes técnicos..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Autor</label>
+          <input id="batchPinAuthorInput" type="text" value="Equipe de Obra" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelBatchNewPinModal" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow-sm">Criar Pino e Posicionar na Planta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EXCLUIR ETAPA COM AVISO ==================== -->
+  <div id="deleteStageModal" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-red-600 text-white flex items-center justify-between">
+        <h3 class="text-sm font-bold">Excluir Etapa</h3>
+        <button id="btnCloseDeleteStageModal" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="deleteStageMessage" class="text-sm text-slate-700 leading-relaxed"></p>
+        <div id="deleteStageReassignWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Reatribuir os pinos para qual etapa?</label>
+          <select id="deleteStageReassignSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelDeleteStage" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="button" id="btnConfirmDeleteStage" class="px-4 py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-sm">Confirmar Exclusão</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ESCOLHER PÁGINA DO PDF ==================== -->
+  <div id="pdfPageModal" class="no-print fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Selecionar Página do PDF</h3>
+          <p id="pdfPageCountText" class="text-[11px] text-amber-400">O arquivo possui várias páginas</p>
+        </div>
+        <button id="btnClosePdfPageModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="pdfPageSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Escolha qual página renderizar em alta resolução:</label>
+          <select id="pdfPageSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+        <div>
+          <label for="pdfPlanNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome da Planta</label>
+          <input id="pdfPlanNameInput" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelPdfPageModal" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="button" id="btnConfirmPdfPage" class="px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow-sm">Renderizar Página</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: UPLOAD DE NOVA PLANTA ==================== -->
+  <div id="uploadPlanModal" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-bold">Cadastrar Nova Planta Baixa</h3>
+        <button id="btnCloseUploadModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="formUploadPlan" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Obra / Pavimento (opcional)</label>
+          <input id="newPlanName" type="text" placeholder="Ex.: Térreo — CBL-ARQ-EX-002-R06" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Arquivo da Planta (PDF, JPG ou PNG)</label>
+          <input id="newPlanFile" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" required class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200 border border-slate-300 rounded-lg p-1.5" />
+          <p class="text-[11px] text-slate-500 mt-1.5">Arquivos <strong>.pdf</strong> são renderizados com <code class="bg-slate-100 px-1 rounded">scale 2.5</code> para máxima nitidez.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelUploadModal" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow-sm">Carregar Planta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NOVO PINO ==================== -->
+  <div id="newPinModal" class="no-print fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Novo Pino na Planta</h3>
+          <p id="newPinCoordsText" class="text-[11px] text-amber-400 font-mono"></p>
+        </div>
+        <button id="btnCloseNewPinModal" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="formNewPin" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título do Ponto</label>
+          <input id="pinTitleInput" type="text" required placeholder="Ex.: Prumada de esgoto parede norte" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ambiente / Setor</label>
+            <input id="pinRoomInput" type="text" required placeholder="Ex.: Cozinha / Living" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Etapa</label>
+            <select id="pinCategoryInput" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observações Técnicas</label>
+          <textarea id="pinDescInput" rows="2" placeholder="Detalhes da execução, pendências ou materiais..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelNewPinModal" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow-sm">Criar Pino</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PREVIEW DE RELATÓRIO / IMPRESSÃO ==================== -->
+  <div id="reportModal" class="no-print fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <h3 class="text-sm font-bold">Pré-visualização do Relatório de Obra</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnPrintNow" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-1.5 rounded-lg text-xs font-bold transition">Imprimir / Salvar PDF</button>
+          <button id="btnCloseReportModal" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
+        </div>
+      </div>
+      <div id="reportPreviewContent" class="p-6 overflow-y-auto bg-slate-50 flex-1"></div>
+    </div>
+    const DEFAULT_CATEGORIES = [
+      { id: 'st-fundacao', name: 'Fundação', color: '#78716c' },
+      { id: 'st-estrutura', name: 'Estrutura', color: '#334155' },
+      { id: 'st-alvenaria', name: 'Alvenaria', color: '#ea580c' },
+      { id: 'st-hidraulica', name: 'Hidráulica', color: '#0284c7' },
+      { id: 'st-eletrica', name: 'Elétrica', color: '#d97706' },
+      { id: 'st-revestimento', name: 'Revestimento', color: '#059669' },
+      { id: 'st-pendencia', name: 'Pendência', color: '#dc2626' }
+    ];
+
+    const QUICK_COLOR_PALETTE = ['#78716c', '#334155', '#ea580c', '#0284c7', '#d97706', '#059669', '#dc2626', '#7c3aed', '#db2777', '#0891b2'];
+
+    function getStageColor(name) {
+      const found = (state.stages || []).find(s => s.name === name);
+      return found ? found.color : '#475569';
+    }
+
+    function getStageBadgeStyle(color) {
+      return `background-color:${color}18; color:${color}; border-color:${color}44;`;
+    }
+
+    const CATEGORIES = {
+      'Fundação':     { color: '#78716c', light: 'bg-stone-100 text-stone-800 border-stone-300' },
+      'Estrutura':    { color: '#334155', light: 'bg-slate-100 text-slate-800 border-slate-300' },
+      'Alvenaria':    { color: '#ea580c', light: 'bg-orange-50 text-orange-800 border-orange-200' },
+      'Hidráulica':   { color: '#0284c7', light: 'bg-sky-50 text-sky-800 border-sky-200' },
+      'Elétrica':     { color: '#d97706', light: 'bg-amber-50 text-amber-800 border-amber-200' },
+      'Revestimento': { color: '#059669', light: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      'Pendência':    { color: '#dc2626', light: 'bg-red-50 text-red-800 border-red-200' }
+    };
+
+    // =========================================================================
+    // 2. PERSISTÊNCIA EM INDEXEDDB (SUPORTA PDFs EM ALTA RESOLUÇÃO E FOTOS)
+    // =========================================================================
+    const DB_NAME = 'PlantaFotoDB';
+    const DB_STORE = 'appState';
+    const DB_KEY = 'state_v1';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB indisponível'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadStateFromStorage() {
+      try {
+        const db = await openDB();
+        const data = await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const store = tx.objectStore(DB_STORE);
+          const getReq = store.get(DB_KEY);
+          getReq.onsuccess = () => resolve(getReq.result);
+          getReq.onerror = () => reject(getReq.error);
+        });
+        if (data && Array.isArray(data.plans)) {
+          data.stages = Array.isArray(data.stages) && data.stages.length ? data.stages : [...DEFAULT_CATEGORIES];
+          data.pendingBatchPhotos = Array.isArray(data.pendingBatchPhotos) ? data.pendingBatchPhotos : [];
+          return data;
+        }
+      } catch (err) {
+        console.warn('Usando fallback localStorage:', err);
+        try {
+          const raw = localStorage.getItem('plantafoto_fallback_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            parsed.stages = Array.isArray(parsed.stages) && parsed.stages.length ? parsed.stages : [...DEFAULT_CATEGORIES];
+            parsed.pendingBatchPhotos = Array.isArray(parsed.pendingBatchPhotos) ? parsed.pendingBatchPhotos : [];
+            return parsed;
+          }
+        } catch (e) {}
+      }
+      return { activePlanId: null, plans: [], stages: [...DEFAULT_CATEGORIES], pendingBatchPhotos: [] };
+    }
+      } catch (err) {
+        console.warn('Usando fallback localStorage:', err);
+        try {
+          const raw = localStorage.getItem('plantafoto_fallback_v1');
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+      }
+      return { activePlanId: null, plans: [] };
+    }
+
+    async function saveStateToStorage() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(state, DB_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        const badge = document.getElementById('storageBadge');
+        if (badge) badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Salvo no IndexedDB';
+      } catch (err) {
+        try {
+          localStorage.setItem('plantafoto_fallback_v1', JSON.stringify(state));
+        } catch (e) {
+          showToast('Espaço de armazenamento local esgotado.', true);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. ESTADO DA APLICAÇÃO
+    // =========================================================================
+    let state = { activePlanId: null, plans: [], stages: [...DEFAULT_CATEGORIES], pendingBatchPhotos: [] };
+    let activeTab = 'plan'; // 'plan' | 'batch' | 'stages'
+    let mode = 'select'; // 'select' | 'add'
+    let activeFilter = 'Todas';
+    let selectedPinId = null;
+    let pendingPinCoords = null;
+    let pendingPdfDoc = null;
+    let pendingPdfBaseName = '';
+    let selectedBatchIds = new Set();
+    let pendingBatchPinData = null; // { title, room, category, description, author, photoIds }
+    let editingStageId = null;
+    let stageToDeleteId = null;
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let movedDuringPan = false;
+
+    function getActivePlan() {
+      if (!state.plans.length) return null;
+      return state.plans.find(p => p.id === state.activePlanId) || state.plans[0];
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function currentTimeHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 4. UTILITÁRIOS (TOAST, PDF.JS EM ALTA NITIDEZ, COMPRESSÃO & ZOOM/PAN)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toastNotification');
+      const dot = document.getElementById('toastDot');
+      const text = document.getElementById('toastText');
+      text.textContent = message;
+      dot.className = isError ? 'w-2 h-2 rounded-full bg-red-500' : 'w-2 h-2 rounded-full bg-amber-400';
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3400);
+    }
+
+    async function renderPdfPageToDataUrl(pdfDoc, pageNumber = 1, scale = 2.5) {
+      const page = await pdfDoc.getPage(pageNumber);
+      const viewport = page.getViewport({ scale });
+      const maxDim = 3200;
+      const maxSide = Math.max(viewport.width, viewport.height);
+      const finalScale = maxSide > maxDim ? scale * (maxDim / maxSide) : scale;
+      const finalViewport = page.getViewport({ scale: finalScale });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(finalViewport.width);
+      canvas.height = Math.round(finalViewport.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport: finalViewport }).promise;
+      return canvas.toDataURL('image/jpeg', 0.9);
+    }
+
+    function compressImageFile(file, maxWidth = 1800, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Erro ao ler imagem.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Imagem inválida.'));
+          img.onload = () => {
+            const ratio = img.width > maxWidth ? (maxWidth / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * ratio);
+            canvas.height = Math.round(img.height * ratio);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePlanFileSelection(file, customName = '') {
+      if (!file) return;
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      const baseName = customName.trim() || file.name.replace(/\.[^.]+$/, '');
+
+      try {
+        if (isPdf) {
+          if (!window.pdfjsLib) throw new Error('Biblioteca pdf.js indisponível.');
+          showToast('Lendo arquivo PDF original...');
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+          if (pdfDoc.numPages > 1) {
+            pendingPdfDoc = pdfDoc;
+            pendingPdfBaseName = baseName;
+            const select = document.getElementById('pdfPageSelect');
+            select.innerHTML = Array.from({ length: pdfDoc.numPages }, (_, i) =>
+              `<option value="${i + 1}">Página ${i + 1} de ${pdfDoc.numPages}</option>`
+            ).join('');
+            document.getElementById('pdfPageCountText').textContent = `O arquivo possui ${pdfDoc.numPages} páginas`;
+            document.getElementById('pdfPlanNameInput').value = baseName;
+            const modal = document.getElementById('pdfPageModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            return;
+          }
+
+          showToast('Renderizando planta original em alta nitidez (2.5x)...');
+          const imageUrl = await renderPdfPageToDataUrl(pdfDoc, 1, 2.5);
+          addPlanToState(baseName, imageUrl);
+        } else {
+          showToast('Carregando imagem da planta...');
+          const imageUrl = await compressImageFile(file, 2200, 0.9);
+          addPlanToState(baseName, imageUrl);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao processar o arquivo da planta.', true);
+      }
+    }
+
+    async function addPlanToState(name, imageUrl) {
+      const newPlan = {
+        id: 'plan-' + Date.now(),
+        name,
+        createdAt: todayISO(),
+        imageUrl,
+        pins: []
+      };
+      state.plans.push(newPlan);
+      state.activePlanId = newPlan.id;
+      selectedPinId = null;
+      activeFilter = 'Todas';
+      resetZoomPan();
+      await saveStateToStorage();
+      renderAll();
+      setMode('add');
+      showToast('Planta original carregada! Clique nela para adicionar pinos.');
+    }
+
+    function applyZoomPanTransform() {
+      const stage = document.getElementById('planStage');
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      document.getElementById('zoomLevelText').textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function resetZoomPan() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyZoomPanTransform();
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      const btnSelect = document.getElementById('btnModeSelect');
+      const btnAdd = document.getElementById('btnModeAdd');
+      const planContainer = document.getElementById('planContainer');
+      const badge = document.getElementById('modeHintBadge');
+
+      if (mode === 'add') {
+        btnAdd.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-slate-950 shadow-sm';
+        btnSelect.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
+        planContainer.classList.add('cursor-add-pin');
+        badge.textContent = 'Toque em qualquer ponto da planta para criar um pino';
+      } else {
+        btnSelect.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white shadow-sm';
+        btnAdd.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-amber-100 hover:text-amber-900 border border-slate-200';
+        planContainer.classList.remove('cursor-add-pin');
+        badge.textContent = 'Clique em um pino ou arraste para navegar';
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function updateBatchBadges() {
+      const count = (state.pendingBatchPhotos || []).length;
+      const tabBadge = document.getElementById('tabBatchBadge');
+      const headerBadge = document.getElementById('headerBatchBadge');
+      [tabBadge, headerBadge].forEach(el => {
+        if (!el) return;
+        el.textContent = count;
+        el.classList.toggle('hidden', count === 0);
+      });
+    }
+
+    function populateStageSelects() {
+      const opts = (state.stages || []).map(s =>
+        `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`
+      ).join('');
+      ['pinCategoryInput', 'batchPinCategoryInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const isAct = btn.dataset.tab === tab;
+        btn.className = isAct
+          ? 'nav-tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition shrink-0 border-amber-400 text-amber-400'
+          : 'nav-tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition shrink-0 border-transparent text-slate-300 hover:text-white';
+      });
+
+      const isPlan = tab === 'plan';
+      document.querySelector('main').classList.toggle('hidden', !isPlan);
+      document.getElementById('toolbarBar').classList.toggle('hidden', !isPlan || !getActivePlan());
+      document.getElementById('batchTabView').classList.toggle('hidden', tab !== 'batch');
+      document.getElementById('stagesTabView').classList.toggle('hidden', tab !== 'stages');
+
+      if (tab === 'batch') renderBatchView();
+      if (tab === 'stages') renderStagesView();
+      if (tab === 'plan') renderAll();
+    }
+
+    function renderAll() {
+      const plan = getActivePlan();
+      const hasPlan = Boolean(plan);
+
+      updateBatchBadges();
+      populateStageSelects();
+
+      document.getElementById('emptyStateContainer').classList.toggle('hidden', hasPlan);
+      document.getElementById('viewerContainer').classList.toggle('hidden', !hasPlan);
+      document.getElementById('viewerContainer').classList.toggle('flex', hasPlan);
+      document.getElementById('toolbarBar').classList.toggle('hidden', activeTab !== 'plan' || !hasPlan);
+      document.getElementById('sidebarPanel').classList.toggle('hidden', !hasPlan);
+      document.getElementById('sidebarPanel').classList.toggle('flex', hasPlan);
+      document.getElementById('btnExportReport').disabled = !hasPlan;
+
+      document.getElementById('planSelectorDesktopWrap').classList.toggle('md:flex', hasPlan);
+      document.getElementById('planSelectorMobileWrap').classList.toggle('hidden', !hasPlan);
+
+      document.getElementById('batchPlaceBanner').classList.toggle('hidden', !pendingBatchPinData || activeTab !== 'plan');
+
+      if (!hasPlan) return;
+
+      renderSelectors();
+      renderFilterChips();
+      renderPlanCanvas();
+      renderPins();
+      renderSidebar();
+    }
+
+    function renderSelectors() {
+      const html = state.plans.map(p =>
+        `<option value="${escapeHtml(p.id)}" ${p.id === state.activePlanId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+      ).join('');
+      document.getElementById('planSelectorDesktop').innerHTML = html;
+      document.getElementById('planSelectorMobile').innerHTML = html;
+    }
+
+    function renderFilterChips() {
+      const plan = getActivePlan();
+      const stageNames = (state.stages || []).map(s => s.name);
+      const filters = ['Todas', ...stageNames];
+      const container = document.getElementById('filterChipsContainer');
+
+      container.innerHTML = filters.map(cat => {
+        const isActive = activeFilter === cat;
+        const count = cat === 'Todas'
+          ? plan.pins.length
+          : plan.pins.filter(p => p.category === cat).length;
+
+        const baseCls = isActive
+          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+
+        const dotHtml = cat !== 'Todas'
+          ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${getStageColor(cat)}"></span>`
+          : '';
+
+        return `
+          <button data-filter="${escapeHtml(cat)}" class="filter-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition shrink-0 ${baseCls}">
+            ${dotHtml}
+            <span>${escapeHtml(cat)}</span>
+            <span class="opacity-70 font-mono text-[10px]">${count}</span>
+          </button>`;
+      }).join('');
+
+      container.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          renderFilterChips();
+          renderPins();
+          renderSidebar();
+        });
+      });
+    }
+
+    function renderPlanCanvas() {
+      const plan = getActivePlan();
+      document.getElementById('planImage').src = plan.imageUrl;
+      document.getElementById('activePlanTitle').textContent = plan.name;
+      const totalPhotos = plan.pins.reduce((sum, p) => sum + (p.photos ? p.photos.length : 0), 0);
+      document.getElementById('activePlanStats').textContent = `${plan.pins.length} ${plan.pins.length === 1 ? 'pino registrado' : 'pinos registrados'} • ${totalPhotos} ${totalPhotos === 1 ? 'foto' : 'fotos'}`;
+    }
+
+    function renderPins() {
+      const plan = getActivePlan();
+      const layer = document.getElementById('pinsLayer');
+      const visiblePins = activeFilter === 'Todas'
+        ? plan.pins
+        : plan.pins.filter(p => p.category === activeFilter);
+
+      layer.innerHTML = visiblePins.map(pin => {
+        const color = getStageColor(pin.category);
+        const isSelected = pin.id === selectedPinId;
+        const ring = isSelected ? 'ring-4 ring-amber-400 scale-110 z-30' : 'z-20';
+        return `
+          <button
+            type="button"
+            data-pin-id="${escapeHtml(pin.id)}"
+            title="#${pin.number} — ${escapeHtml(pin.title)}"
+            class="pin-marker absolute flex flex-col items-center focus:outline-none ${ring}"
+            style="left: ${pin.x}%; top: ${pin.y}%;"
+          >
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-lg border-2 border-white" style="background:${color}">
+              ${pin.number}
+            </span>
+            <span class="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[7px] -mt-0.5" style="border-top-color:${color}"></span>
+          </button>`;
+      }).join('');
+
+      layer.querySelectorAll('.pin-marker').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectedPinId = btn.dataset.pinId;
+          setMode('select');
+          renderPins();
+          renderSidebar();
+        });
+      });
+    }
+
+    function renderSidebar() {
+      const plan = getActivePlan();
+      const sidebar = document.getElementById('sidebarContent');
+
+      if (selectedPinId) {
+        const pin = plan.pins.find(p => p.id === selectedPinId);
+        if (pin) {
+          const color = getStageColor(pin.category);
+          const badgeStyle = getStageBadgeStyle(color);
+          const photosHtml = (pin.photos && pin.photos.length > 0)
+            ? pin.photos.map(ph => `
+              <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 shadow-xs">
+                <img src="${ph.dataUrl}" alt="${escapeHtml(ph.caption)}" class="w-full h-44 object-cover bg-slate-200" />
+                <div class="p-2.5 flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800 break-words">${escapeHtml(ph.caption || 'Registro fotográfico')}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ph.date)} às ${escapeHtml(ph.timestamp || '00:00')} • ${escapeHtml(ph.author || 'Equipe')}</p>
+                  </div>
+                  <button data-delete-photo="${escapeHtml(ph.id)}" title="Excluir foto" class="text-slate-400 hover:text-red-600 p-1 rounded transition shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            `).join('')
+            : `<div class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs">Nenhuma foto anexada a este pino ainda.</div>`;
+
+          sidebar.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <button id="btnBackToPinList" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                  Todos os pinos
+                </button>
+                <button id="btnDeletePin" class="text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded-lg transition">
+                  Excluir pino
+                </button>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="flex items-start gap-2.5">
+                  <span class="w-8 h-8 rounded-full text-white font-bold text-sm flex items-center justify-center shrink-0 shadow" style="background:${color}">${pin.number}</span>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(pin.title)}</h3>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border" style="${badgeStyle}">${escapeHtml(pin.category)}</span>
+                      <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(pin.room)}</span>
+                    </div>
+                  </div>
+                </div>
+                ${pin.description ? `<p class="text-xs text-slate-600 mt-3 leading-relaxed">${escapeHtml(pin.description)}</p>` : ''}
+                <p class="text-[10px] font-mono text-slate-400 mt-2.5">Coordenadas relativas: x=${pin.x.toFixed(1)}% • y=${pin.y.toFixed(1)}%</p>
+              </div>
+
+              <!-- Formulário para Anexar Nova Foto / Câmera -->
+              <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+                <h4 class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                  </svg>
+                  Anexar Foto a este Ponto
+                </h4>
+                <input id="photoCaptionInput" type="text" placeholder="Legenda curta (ex.: Registro após concretagem)" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <input id="photoAuthorInput" type="text" placeholder="Autor (ex.: Eng. Carlos)" value="Equipe de Obra" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="cursor-pointer bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 px-2 rounded-lg text-center transition">
+                    Tirar Foto
+                    <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+                  </label>
+                  <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold py-2 px-2 rounded-lg text-center transition">
+                    Da Galeria
+                    <input id="galleryPhotoInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Linha do Tempo de Fotos -->
+              <div class="space-y-2.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Linha do Tempo (${pin.photos ? pin.photos.length : 0})</h4>
+                ${photosHtml}
+              </div>
+            </div>
+          `;
+
+          document.getElementById('btnBackToPinList').addEventListener('click', () => {
+            selectedPinId = null;
+            renderPins();
+            renderSidebar();
+          });
+
+          document.getElementById('btnDeletePin').addEventListener('click', async () => {
+            plan.pins = plan.pins.filter(p => p.id !== pin.id);
+            plan.pins.forEach((p, idx) => p.number = idx + 1);
+            selectedPinId = null;
+            await saveStateToStorage();
+            renderAll();
+            showToast('Pino removido com sucesso.');
+          });
+
+          const handlePhotoUpload = async (fileInput) => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            try {
+              const dataUrl = await compressImageFile(file, 1400, 0.82);
+              const caption = document.getElementById('photoCaptionInput').value.trim() || file.name;
+              const author = document.getElementById('photoAuthorInput').value.trim() || 'Equipe de Obra';
+              pin.photos = pin.photos || [];
+              pin.photos.unshift({
+                id: 'ph-' + Date.now(),
+                dataUrl,
+                caption,
+                author,
+                date: todayISO(),
+                timestamp: currentTimeHHMM()
+              });
+              await saveStateToStorage();
+              renderAll();
+              showToast('Foto vinculada ao pino #' + pin.number + '!');
+            } catch (err) {
+              console.error(err);
+              showToast('Erro ao processar a foto.', true);
+            } finally {
+              fileInput.value = '';
+            }
+          };
+
+          document.getElementById('cameraPhotoInput').addEventListener('change', (e) => handlePhotoUpload(e.target));
+          document.getElementById('galleryPhotoInput').addEventListener('change', (e) => handlePhotoUpload(e.target));
+
+          sidebar.querySelectorAll('[data-delete-photo]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const photoId = btn.dataset.deletePhoto;
+              pin.photos = pin.photos.filter(ph => ph.id !== photoId);
+              await saveStateToStorage();
+              renderAll();
+              showToast('Foto removida.');
+            });
+          });
+          return;
+        }
+      }
+
+      const visiblePins = activeFilter === 'Todas'
+        ? plan.pins
+        : plan.pins.filter(p => p.category === activeFilter);
+
+      if (visiblePins.length === 0) {
+        sidebar.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-bold text-slate-700">Nenhum pino marcado ainda</p>
+            <p class="text-xs text-slate-500 mt-1">Com o modo <strong>Adicionar Pino</strong> ativo, clique em qualquer ponto da planta original para registrar uma foto.</p>
+          </div>`;
+        return;
+      }
+
+      sidebar.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Pontos Mapeados (${visiblePins.length})</h3>
+            <span class="text-[11px] text-slate-400">Clique para abrir</span>
+          </div>
+          <div class="space-y-2">
+            ${visiblePins.map(pin => {
+              const color = getStageColor(pin.category);
+              const badgeStyle = getStageBadgeStyle(color);
+              return `
+                <button data-open-pin="${escapeHtml(pin.id)}" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition flex items-start gap-2.5 bg-white shadow-xs">
+                  <span class="w-7 h-7 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5" style="background:${color}">${pin.number}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(pin.title)}</p>
+                    <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(pin.room)}</p>
+                    <div class="flex items-center gap-2 mt-1.5">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border" style="${badgeStyle}">${escapeHtml(pin.category)}</span>
+                      <span class="text-[10px] text-slate-400 font-medium">${pin.photos ? pin.photos.length : 0} foto(s)</span>
+                    </div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+
+      sidebar.querySelectorAll('[data-open-pin]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPinId = btn.dataset.openPin;
+          renderPins();
+          renderSidebar();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. RELATÓRIO DE IMPRESSÃO / PDF
+    // =========================================================================
+    function buildReportHtml() {
+      const plan = getActivePlan();
+      if (!plan) return '';
+      const totalPhotos = plan.pins.reduce((sum, p) => sum + (p.photos ? p.photos.length : 0), 0);
+
+      const pinsOverlay = plan.pins.map(pin => {
+        const color = getStageColor(pin.category);
+        return `
+          <div style="position:absolute; left:${pin.x}%; top:${pin.y}%; transform:translate(-50%, -100%); display:flex; flex-direction:column; align-items:center;">
+            <span style="width:24px; height:24px; border-radius:9999px; background:${color}; color:#fff; font-weight:700; font-size:11px; display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 2px 4px rgba(0,0,0,0.3);">${pin.number}</span>
+          </div>`;
+      }).join('');
+
+      const pinBlocks = plan.pins.map(pin => {
+        const color = getStageColor(pin.category);
+        const photosGrid = (pin.photos && pin.photos.length > 0)
+          ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+              ${pin.photos.map(ph => `
+                <div class="border border-slate-200 rounded-lg overflow-hidden bg-white page-break-inside-avoid">
+                  <img src="${ph.dataUrl}" class="w-full h-44 object-cover" />
+                  <div class="p-2 text-xs">
+                    <p class="font-semibold text-slate-800">${escapeHtml(ph.caption)}</p>
+                    <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(ph.date)} às ${escapeHtml(ph.timestamp || '00:00')} • ${escapeHtml(ph.author || 'Equipe')}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>`
+          : `<p class="text-xs text-slate-400 mt-2 italic">Sem fotos anexadas neste ponto.</p>`;
+
+        return `
+          <div class="border border-slate-300 rounded-xl p-4 bg-white page-break-inside-avoid">
+            <div class="flex items-start gap-3">
+              <span style="background:${color}" class="w-7 h-7 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0">${pin.number}</span>
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">${escapeHtml(pin.title)}</h4>
+                <p class="text-xs text-slate-600">${escapeHtml(pin.room)} • <strong>${escapeHtml(pin.category)}</strong> • Coord: (${pin.x.toFixed(1)}%, ${pin.y.toFixed(1)}%)</p>
+                ${pin.description ? `<p class="text-xs text-slate-700 mt-1">${escapeHtml(pin.description)}</p>` : ''}
+              </div>
+            </div>
+            ${photosGrid}
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="space-y-6 max-w-4xl mx-auto">
+          <div class="flex flex-wrap items-end justify-between border-b-2 border-slate-900 pb-3 gap-2">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Relatório Fotográfico de Obra</h1>
+              <p class="text-sm font-semibold text-slate-600">${escapeHtml(plan.name)}</p>
+            </div>
+            <div class="text-right text-xs text-slate-500">
+              <p>Gerado em: <strong>${todayISO()} ${currentTimeHHMM()}</strong></p>
+              <p>${plan.pins.length} ponto(s) • ${totalPhotos} foto(s)</p>
+            </div>
+          </div>
+
+          <div class="bg-white p-3 rounded-xl border border-slate-300 page-break-inside-avoid">
+            <p class="text-xs font-bold text-slate-700 mb-2">Planta Original Numerada</p>
+            <div style="position:relative; width:100%;">
+              <img src="${plan.imageUrl}" style="width:100%; height:auto; display:block; border-radius:6px;" />
+              ${pinsOverlay}
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Detalhamento por Ponto</h2>
+            ${pinBlocks || '<p class="text-xs text-slate-500">Nenhum ponto cadastrado.</p>'}
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 6.5 RENDERIZAÇÃO: UPLOAD EM LOTE & GERENCIAMENTO DE ETAPAS
+    // =========================================================================
+    function renderBatchView() {
+      const photos = state.pendingBatchPhotos || [];
+      const grid = document.getElementById('batchPhotosGrid');
+      const empty = document.getElementById('batchEmptyState');
+      const actionBar = document.getElementById('batchActionBar');
+      document.getElementById('batchCountInfo').textContent = `${photos.length} ${photos.length === 1 ? 'foto pendente' : 'fotos pendentes'}`;
+
+      // Remover seleções inválidas
+      for (const id of [...selectedBatchIds]) {
+        if (!photos.some(p => p.id === id)) selectedBatchIds.delete(id);
+      }
+
+      empty.classList.toggle('hidden', photos.length > 0);
+      grid.classList.toggle('hidden', photos.length === 0);
+
+      grid.innerHTML = photos.map(ph => {
+        const isSel = selectedBatchIds.has(ph.id);
+        return `
+          <div data-batch-card="${escapeHtml(ph.id)}" class="group relative bg-white rounded-xl overflow-hidden border-2 cursor-pointer transition shadow-xs ${isSel ? 'border-amber-500 ring-2 ring-amber-400/50' : 'border-slate-200 hover:border-slate-400'}">
+            <div class="aspect-square bg-slate-100 overflow-hidden">
+              <img src="${ph.dataUrl}" alt="${escapeHtml(ph.name)}" class="w-full h-full object-cover" />
+            </div>
+            <div class="absolute top-2 left-2">
+              <input type="checkbox" ${isSel ? 'checked' : ''} class="w-5 h-5 rounded accent-amber-500 cursor-pointer pointer-events-none shadow" />
+            </div>
+            <button type="button" data-remove-batch="${escapeHtml(ph.id)}" title="Remover da fila" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/75 hover:bg-red-600 text-white flex items-center justify-center text-xs transition shadow">
+              &times;
+            </button>
+            <div class="p-2 text-[11px] truncate text-slate-600 font-medium bg-white">${escapeHtml(ph.name)}</div>
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-batch-card]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-remove-batch]')) return;
+          const id = card.dataset.batchCard;
+          if (selectedBatchIds.has(id)) selectedBatchIds.delete(id);
+          else selectedBatchIds.add(id);
+          renderBatchView();
+        });
+      });
+
+      grid.querySelectorAll('[data-remove-batch]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.removeBatch;
+          state.pendingBatchPhotos = state.pendingBatchPhotos.filter(p => p.id !== id);
+          selectedBatchIds.delete(id);
+          await saveStateToStorage();
+          updateBatchBadges();
+          renderBatchView();
+          showToast('Foto removida da fila.');
+        });
+      });
+
+      const selCount = selectedBatchIds.size;
+      document.getElementById('batchSelectedBadge').textContent = selCount;
+      actionBar.classList.toggle('hidden', selCount === 0);
+    }
+
+    function renderStagesView() {
+      const container = document.getElementById('stagesListContainer');
+      const allPins = state.plans.flatMap(p => p.pins || []);
+
+      document.getElementById('stageColorPalette').innerHTML = QUICK_COLOR_PALETTE.map(c =>
+        `<button type="button" data-pick-color="${c}" class="w-5 h-5 rounded-full border border-white shadow-sm hover:scale-110 transition" style="background:${c}"></button>`
+      ).join('');
+      document.querySelectorAll('[data-pick-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('stageColorInput').value = btn.dataset.pickColor;
+        });
+      });
+
+      container.innerHTML = (state.stages || []).map(st => {
+        const count = allPins.filter(p => p.category === st.name).length;
+        return `
+          <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 bg-white hover:bg-slate-50 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-4 h-4 rounded-full shrink-0 border border-white shadow" style="background:${st.color}"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(st.name)}</p>
+                <p class="text-[11px] text-slate-500">${count} ${count === 1 ? 'pino associado' : 'pinos associados'}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-edit-stage="${escapeHtml(st.id)}" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Editar</button>
+              <button data-delete-stage="${escapeHtml(st.id)}" class="px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">Excluir</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-edit-stage]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const st = state.stages.find(s => s.id === btn.dataset.editStage);
+          if (!st) return;
+          editingStageId = st.id;
+          document.getElementById('stageFormTitle').textContent = 'Editar Etapa';
+          document.getElementById('stageNameInput').value = st.name;
+          document.getElementById('stageColorInput').value = st.color;
+          document.getElementById('stageForm').classList.remove('hidden');
+          document.getElementById('stageNameInput').focus();
+        });
+      });
+
+      container.querySelectorAll('[data-delete-stage]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.stages.length <= 1) {
+            showToast('É necessário manter pelo menos 1 etapa cadastrada.', true);
+            return;
+          }
+          const st = state.stages.find(s => s.id === btn.dataset.deleteStage);
+          if (!st) return;
+          stageToDeleteId = st.id;
+          const count = allPins.filter(p => p.category === st.name).length;
+          const msg = document.getElementById('deleteStageMessage');
+          const reassignWrap = document.getElementById('deleteStageReassignWrap');
+          const reassignSelect = document.getElementById('deleteStageReassignSelect');
+
+          if (count > 0) {
+            msg.innerHTML = `A etapa <strong>${escapeHtml(st.name)}</strong> possui <strong>${count} pino(s)</strong> vinculado(s). Escolha para qual etapa deseja reatribuí-los antes de excluir:`;
+            reassignWrap.classList.remove('hidden');
+            reassignSelect.innerHTML = state.stages
+              .filter(s => s.id !== st.id)
+              .map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`)
+              .join('');
+          } else {
+            msg.innerHTML = `Deseja excluir a etapa <strong>${escapeHtml(st.name)}</strong>? Nenhum pino será afetado.`;
+            reassignWrap.classList.add('hidden');
+          }
+
+          const modal = document.getElementById('deleteStageModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. EVENTOS E INICIALIZAÇÃO
+    // =========================================================================
+    // Navegação por abas
+    document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('btnQuickBatchTab').addEventListener('click', () => switchTab('batch'));
+
+    // Cancelar posicionamento de lote
+    document.getElementById('btnCancelBatchPlacement').addEventListener('click', () => {
+      pendingBatchPinData = null;
+      setMode('select');
+      renderAll();
+      showToast('Posicionamento cancelado.');
+    });
+
+    // Eventos da aba Etapas
+    document.getElementById('btnOpenNewStageForm').addEventListener('click', () => {
+      editingStageId = null;
+      document.getElementById('stageFormTitle').textContent = 'Nova Etapa';
+      document.getElementById('stageNameInput').value = '';
+      document.getElementById('stageColorInput').value = '#0284c7';
+      document.getElementById('stageForm').classList.remove('hidden');
+      document.getElementById('stageNameInput').focus();
+    });
+    document.getElementById('btnCancelStageForm').addEventListener('click', () => {
+      document.getElementById('stageForm').classList.add('hidden');
+      editingStageId = null;
+    });
+    document.getElementById('stageForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('stageNameInput').value.trim();
+      const color = document.getElementById('stageColorInput').value;
+      if (!name) return;
+
+      if (editingStageId) {
+        const st = state.stages.find(s => s.id === editingStageId);
+        if (st) {
+          const oldName = st.name;
+          st.name = name;
+          st.color = color;
+          if (oldName !== name) {
+            state.plans.forEach(p => p.pins.forEach(pin => {
+              if (pin.category === oldName) pin.category = name;
+            }));
+            if (activeFilter === oldName) activeFilter = name;
+          }
+          showToast('Etapa atualizada com sucesso!');
+        }
+      } else {
+        if (state.stages.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+          showToast('Já existe uma etapa com esse nome.', true);
+          return;
+        }
+        state.stages.push({ id: 'st-' + Date.now(), name, color });
+        showToast('Nova etapa criada!');
+      }
+
+      document.getElementById('stageForm').classList.add('hidden');
+      editingStageId = null;
+      await saveStateToStorage();
+      populateStageSelects();
+      renderStagesView();
+      renderAll();
+    });
+
+    const deleteStageModal = document.getElementById('deleteStageModal');
+    const closeDeleteStageModal = () => {
+      deleteStageModal.classList.add('hidden');
+      deleteStageModal.classList.remove('flex');
+      stageToDeleteId = null;
+    };
+    document.getElementById('btnCloseDeleteStageModal').addEventListener('click', closeDeleteStageModal);
+    document.getElementById('btnCancelDeleteStage').addEventListener('click', closeDeleteStageModal);
+    document.getElementById('btnConfirmDeleteStage').addEventListener('click', async () => {
+      const st = state.stages.find(s => s.id === stageToDeleteId);
+      if (!st) return;
+      const targetName = document.getElementById('deleteStageReassignSelect').value;
+      state.plans.forEach(p => p.pins.forEach(pin => {
+        if (pin.category === st.name && targetName) pin.category = targetName;
+      }));
+      if (activeFilter === st.name) activeFilter = 'Todas';
+      state.stages = state.stages.filter(s => s.id !== st.id);
+      closeDeleteStageModal();
+      await saveStateToStorage();
+      populateStageSelects();
+      renderStagesView();
+      renderAll();
+      showToast('Etapa excluída.');
+    });
+
+    // Eventos da aba Upload em Lote
+    document.getElementById('batchFileInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      showToast(`Processando ${files.length} foto(s)...`);
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageFile(file, 1400, 0.8);
+          state.pendingBatchPhotos.push({
+            id: 'bp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            name: file.name,
+            dataUrl,
+            date: todayISO(),
+            timestamp: currentTimeHHMM()
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      e.target.value = '';
+      await saveStateToStorage();
+      updateBatchBadges();
+      renderBatchView();
+      showToast(`${files.length} foto(s) adicionada(s) à fila!`);
+    });
+
+    document.getElementById('btnBatchSelectAll').addEventListener('click', () => {
+      (state.pendingBatchPhotos || []).forEach(p => selectedBatchIds.add(p.id));
+      renderBatchView();
+    });
+    document.getElementById('btnBatchClearSelection').addEventListener('click', () => {
+      selectedBatchIds.clear();
+      renderBatchView();
+    });
+    document.getElementById('btnBatchRemoveSelected').addEventListener('click', async () => {
+      state.pendingBatchPhotos = state.pendingBatchPhotos.filter(p => !selectedBatchIds.has(p.id));
+      selectedBatchIds.clear();
+      await saveStateToStorage();
+      updateBatchBadges();
+      renderBatchView();
+      showToast('Fotos selecionadas removidas.');
+    });
+
+    // Associar lote a pino existente
+    const batchAssignModal = document.getElementById('batchAssignModal');
+    document.getElementById('btnBatchAssignExisting').addEventListener('click', () => {
+      const plan = getActivePlan();
+      if (!plan || !plan.pins.length) {
+        showToast('Nenhum pino criado na planta ativa. Use "Criar Novo Pino".', true);
+        return;
+      }
+      document.getElementById('batchExistingPinSelect').innerHTML = plan.pins.map(p =>
+        `<option value="${escapeHtml(p.id)}">#${p.number} — ${escapeHtml(p.title)} (${escapeHtml(p.room)} • ${escapeHtml(p.category)})</option>`
+      ).join('');
+      batchAssignModal.classList.remove('hidden');
+      batchAssignModal.classList.add('flex');
+    });
+    const closeBatchAssign = () => {
+      batchAssignModal.classList.add('hidden');
+      batchAssignModal.classList.remove('flex');
+    };
+    document.getElementById('btnCloseBatchAssignModal').addEventListener('click', closeBatchAssign);
+    document.getElementById('btnCancelBatchAssignModal').addEventListener('click', closeBatchAssign);
+    document.getElementById('formBatchAssignExisting').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const plan = getActivePlan();
+      const pin = plan?.pins.find(p => p.id === document.getElementById('batchExistingPinSelect').value);
+      if (!pin) return;
+      const caption = document.getElementById('batchAssignCaption').value.trim();
+      const author = document.getElementById('batchAssignAuthor').value.trim() || 'Equipe de Obra';
+
+      const toMove = state.pendingBatchPhotos.filter(p => selectedBatchIds.has(p.id));
+      pin.photos = pin.photos || [];
+      toMove.forEach(ph => {
+        pin.photos.unshift({
+          id: 'ph-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          dataUrl: ph.dataUrl,
+          caption: caption || ph.name,
+          author,
+          date: ph.date || todayISO(),
+          timestamp: ph.timestamp || currentTimeHHMM()
+        });
+      });
+
+      state.pendingBatchPhotos = state.pendingBatchPhotos.filter(p => !selectedBatchIds.has(p.id));
+      selectedBatchIds.clear();
+      closeBatchAssign();
+      await saveStateToStorage();
+      updateBatchBadges();
+      renderBatchView();
+      showToast(`${toMove.length} foto(s) associada(s) ao pino #${pin.number}!`);
+    });
+
+    // Criar novo pino a partir do lote
+    const batchNewPinModal = document.getElementById('batchNewPinModal');
+    document.getElementById('btnBatchCreateNewPin').addEventListener('click', () => {
+      if (!getActivePlan()) {
+        showToast('Carregue uma planta na aba "Planta" antes de posicionar um pino.', true);
+        return;
+      }
+      populateStageSelects();
+      document.getElementById('batchNewPinSubtitle').textContent = `${selectedBatchIds.size} foto(s) selecionada(s) serão anexadas a este pino`;
+      batchNewPinModal.classList.remove('hidden');
+      batchNewPinModal.classList.add('flex');
+      document.getElementById('batchPinTitleInput').focus();
+    });
+    const closeBatchNewPin = () => {
+      batchNewPinModal.classList.add('hidden');
+      batchNewPinModal.classList.remove('flex');
+    };
+    document.getElementById('btnCloseBatchNewPinModal').addEventListener('click', closeBatchNewPin);
+    document.getElementById('btnCancelBatchNewPinModal').addEventListener('click', closeBatchNewPin);
+    document.getElementById('formBatchNewPin').addEventListener('submit', (e) => {
+      e.preventDefault();
+      pendingBatchPinData = {
+        title: document.getElementById('batchPinTitleInput').value.trim(),
+        room: document.getElementById('batchPinRoomInput').value.trim(),
+        category: document.getElementById('batchPinCategoryInput').value,
+        description: document.getElementById('batchPinDescInput').value.trim(),
+        author: document.getElementById('batchPinAuthorInput').value.trim() || 'Equipe de Obra',
+        photoIds: [...selectedBatchIds]
+      };
+      closeBatchNewPin();
+      document.getElementById('batchPlaceBannerText').textContent = `Toque na planta para posicionar "${pendingBatchPinData.title}" (${pendingBatchPinData.photoIds.length} foto(s)).`;
+      switchTab('plan');
+      setMode('add');
+      showToast('Agora toque no ponto exato da planta para criar o pino.');
+    });
+
+    // Inputs rápidos de arquivo (Header e Estado Inicial)
+    document.getElementById('quickFileInput').addEventListener('change', (e) => {
+      handlePlanFileSelection(e.target.files?.[0]);
+      e.target.value = '';
+    });
+    document.getElementById('emptyStateFileInput').addEventListener('change', (e) => {
+      handlePlanFileSelection(e.target.files?.[0]);
+      e.target.value = '';
+    });
+
+    // Drag and Drop na área inicial
+    const dropzone = document.getElementById('dropzoneBox');
+    ['dragenter', 'dragover'].forEach(evtName => {
+      dropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('dropzone-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evtName => {
+      dropzone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('dropzone-active');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handlePlanFileSelection(file);
+    });
+
+    // Modal seleção de página PDF
+    const pdfPageModal = document.getElementById('pdfPageModal');
+    const closePdfPageModal = () => {
+      pdfPageModal.classList.add('hidden');
+      pdfPageModal.classList.remove('flex');
+      pendingPdfDoc = null;
+    };
+    document.getElementById('btnClosePdfPageModal').addEventListener('click', closePdfPageModal);
+    document.getElementById('btnCancelPdfPageModal').addEventListener('click', closePdfPageModal);
+    document.getElementById('btnConfirmPdfPage').addEventListener('click', async () => {
+      if (!pendingPdfDoc) return;
+      const pageNum = parseInt(document.getElementById('pdfPageSelect').value, 10) || 1;
+      const planName = document.getElementById('pdfPlanNameInput').value.trim() || `${pendingPdfBaseName} (Pág. ${pageNum})`;
+      try {
+        showToast(`Renderizando página ${pageNum} em alta nitidez (2.5x)...`);
+        const imageUrl = await renderPdfPageToDataUrl(pendingPdfDoc, pageNum, 2.5);
+        closePdfPageModal();
+        addPlanToState(planName, imageUrl);
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao renderizar a página selecionada.', true);
+      }
+    });
+
+    // Trocar de planta
+    async function switchPlan(planId) {
+      state.activePlanId = planId;
+      selectedPinId = null;
+      activeFilter = 'Todas';
+      resetZoomPan();
+      await saveStateToStorage();
+      renderAll();
+    }
+    document.getElementById('planSelectorDesktop').addEventListener('change', (e) => switchPlan(e.target.value));
+    document.getElementById('planSelectorMobile').addEventListener('change', (e) => switchPlan(e.target.value));
+
+    // Remover planta ativa
+    document.getElementById('btnDeleteActivePlan').addEventListener('click', async () => {
+      const plan = getActivePlan();
+      if (!plan) return;
+      state.plans = state.plans.filter(p => p.id !== plan.id);
+      state.activePlanId = state.plans.length ? state.plans[0].id : null;
+      selectedPinId = null;
+      activeFilter = 'Todas';
+      resetZoomPan();
+      await saveStateToStorage();
+      renderAll();
+      showToast('Planta removida.');
+    });
+
+    // Modos
+    document.getElementById('btnModeSelect').addEventListener('click', () => setMode('select'));
+    document.getElementById('btnModeAdd').addEventListener('click', () => setMode('add'));
+
+    // Zoom & Pan (Mouse e Toque)
+    const planViewport = document.getElementById('planViewport');
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      zoom = Math.min(4, Number((zoom + 0.25).toFixed(2)));
+      applyZoomPanTransform();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      zoom = Math.max(0.6, Number((zoom - 0.25).toFixed(2)));
+      applyZoomPanTransform();
+    });
+    document.getElementById('btnZoomReset').addEventListener('click', resetZoomPan);
+
+    planViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.18 : -0.18;
+      zoom = Math.max(0.6, Math.min(4, Number((zoom + delta).toFixed(2))));
+      applyZoomPanTransform();
+    }, { passive: false });
+
+    const startPan = (clientX, clientY) => {
+      isPanning = true;
+      movedDuringPan = false;
+      panStartX = clientX - panX;
+      panStartY = clientY - panY;
+      if (mode === 'select') planViewport.classList.add('cursor-grab-pan');
+    };
+    const movePan = (clientX, clientY) => {
+      if (!isPanning) return;
+      const dx = Math.abs(clientX - (panStartX + panX));
+      const dy = Math.abs(clientY - (panStartY + panY));
+      if (dx > 3 || dy > 3) movedDuringPan = true;
+      panX = clientX - panStartX;
+      panY = clientY - panStartY;
+      applyZoomPanTransform();
+    };
+    const endPan = () => {
+      isPanning = false;
+      planViewport.classList.remove('cursor-grab-pan');
+      setTimeout(() => { movedDuringPan = false; }, 0);
+    };
+
+    planViewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.pin-marker')) return;
+      startPan(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => movePan(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endPan);
+
+    planViewport.addEventListener('touchstart', (e) => {
+      if (e.target.closest('.pin-marker') || e.touches.length !== 1) return;
+      startPan(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    planViewport.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      movePan(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    planViewport.addEventListener('touchend', endPan);
+
+    // Clique na planta para criar pino
+    document.getElementById('planContainer').addEventListener('click', async (event) => {
+      if (movedDuringPan || mode !== 'add') return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const xPercent = Math.max(1, Math.min(99, ((event.clientX - rect.left) / rect.width) * 100));
+      const yPercent = Math.max(2, Math.min(99, ((event.clientY - rect.top) / rect.height) * 100));
+
+      // Se veio do Upload em Lote, cria e anexa todo o grupo imediatamente
+      if (pendingBatchPinData) {
+        const plan = getActivePlan();
+        const toMove = state.pendingBatchPhotos.filter(p => pendingBatchPinData.photoIds.includes(p.id));
+        const newPin = {
+          id: 'pin-' + Date.now(),
+          number: plan.pins.length + 1,
+          x: xPercent,
+          y: yPercent,
+          title: pendingBatchPinData.title,
+          room: pendingBatchPinData.room,
+          category: pendingBatchPinData.category,
+          description: pendingBatchPinData.description,
+          photos: toMove.map(ph => ({
+            id: 'ph-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            dataUrl: ph.dataUrl,
+            caption: ph.name,
+            author: pendingBatchPinData.author,
+            date: ph.date || todayISO(),
+            timestamp: ph.timestamp || currentTimeHHMM()
+          }))
+        };
+        plan.pins.push(newPin);
+        state.pendingBatchPhotos = state.pendingBatchPhotos.filter(p => !pendingBatchPinData.photoIds.includes(p.id));
+        pendingBatchPinData.photoIds.forEach(id => selectedBatchIds.delete(id));
+        pendingBatchPinData = null;
+        selectedPinId = newPin.id;
+        activeFilter = 'Todas';
+        await saveStateToStorage();
+        setMode('select');
+        renderAll();
+        showToast(`Pino #${newPin.number} criado com ${toMove.length} foto(s)!`);
+        return;
+      }
+
+      pendingPinCoords = { x: xPercent, y: yPercent };
+      populateStageSelects();
+      document.getElementById('newPinCoordsText').textContent = `Posição: x=${xPercent.toFixed(1)}% • y=${yPercent.toFixed(1)}%`;
+      const modal = document.getElementById('newPinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('pinTitleInput').focus();
+    });
+
+    const closeNewPinModal = () => {
+      const modal = document.getElementById('newPinModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('formNewPin').reset();
+      pendingPinCoords = null;
+    };
+    document.getElementById('btnCloseNewPinModal').addEventListener('click', closeNewPinModal);
+    document.getElementById('btnCancelNewPinModal').addEventListener('click', closeNewPinModal);
+
+    document.getElementById('formNewPin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingPinCoords) return;
+      const plan = getActivePlan();
+      const newPin = {
+        id: 'pin-' + Date.now(),
+        number: plan.pins.length + 1,
+        x: pendingPinCoords.x,
+        y: pendingPinCoords.y,
+        title: document.getElementById('pinTitleInput').value.trim(),
+        room: document.getElementById('pinRoomInput').value.trim(),
+        category: document.getElementById('pinCategoryInput').value,
+        description: document.getElementById('pinDescInput').value.trim(),
+        photos: []
+      };
+      plan.pins.push(newPin);
+      selectedPinId = newPin.id;
+      activeFilter = 'Todas';
+      await saveStateToStorage();
+      closeNewPinModal();
+      setMode('select');
+      renderAll();
+      showToast(`Pino #${newPin.number} adicionado!`);
+    });
+
+    // Modal Nova Planta
+    const uploadModal = document.getElementById('uploadPlanModal');
+    const closeUploadModal = () => {
+      uploadModal.classList.add('hidden');
+      uploadModal.classList.remove('flex');
+      document.getElementById('formUploadPlan').reset();
+    };
+    document.getElementById('btnOpenUploadPlan').addEventListener('click', () => {
+      uploadModal.classList.remove('hidden');
+      uploadModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseUploadModal').addEventListener('click', closeUploadModal);
+    document.getElementById('btnCancelUploadModal').addEventListener('click', closeUploadModal);
+
+    document.getElementById('formUploadPlan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newPlanName').value.trim();
+      const file = document.getElementById('newPlanFile').files?.[0];
+      if (!file) return;
+      closeUploadModal();
+      await handlePlanFileSelection(file, name);
+    });
+
+    // Exportar Relatório
+    const reportModal = document.getElementById('reportModal');
+    document.getElementById('btnExportReport').addEventListener('click', () => {
+      const html = buildReportHtml();
+      document.getElementById('reportPreviewContent').innerHTML = html;
+      document.getElementById('printReportArea').innerHTML = html;
+      reportModal.classList.remove('hidden');
+      reportModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseReportModal').addEventListener('click', () => {
+      reportModal.classList.add('hidden');
+      reportModal.classList.remove('flex');
+    });
+    document.getElementById('btnPrintNow').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Inicializar aplicação carregando dados persistidos
+    (async () => {
+      state = await loadStateFromStorage();
+      renderAll();
+      applyZoomPanTransform();
+    })();
+  </script>
+</body>
+</html>
