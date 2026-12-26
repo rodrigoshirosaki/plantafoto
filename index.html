@@ -55,4 +55,1465 @@
         </div>
         <div>
           <h1 class="font-bold text-base sm:text-lg leading-tight">PlantaFoto</h1>
-          <p class="text-[11px] text-
+          <p class="text-[11px] text-slate-400 leading-none">Gestão por Obras, Plantas e Fotos</p>
+        </div>
+      </div>
+
+      <!-- Seletor de Obra e Planta -->
+      <div class="flex flex-wrap items-center gap-2 flex-1 max-w-2xl mx-2">
+        <div class="flex items-center gap-1.5 flex-1 min-w-[140px]">
+          <label class="text-[11px] text-slate-400 hidden sm:inline">Obra:</label>
+          <select id="projectSelect" class="w-full bg-slate-800 border border-slate-700 text-amber-300 font-medium text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+        </div>
+        <div class="flex items-center gap-1.5 flex-1 min-w-[140px]">
+          <label class="text-[11px] text-slate-400 hidden sm:inline">Planta:</label>
+          <select id="planSelect" class="w-full bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+        </div>
+      </div>
+
+      <!-- Ações Principais -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnQuickUploadPhotos" class="bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 transition">
+          <span>🖼️</span><span class="hidden md:inline">Lote</span>
+        </button>
+        <button id="btnQuickUploadPdf" class="bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition">
+          <span>📄</span><span class="hidden sm:inline">Nova Planta</span>
+        </button>
+        <button id="btnExportReport" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg shadow transition">
+          Relatório
+        </button>
+      </div>
+    </div>
+
+    <!-- ABAS DE NAVEGAÇÃO -->
+    <div class="bg-slate-800/80 border-t border-slate-700/80">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-6 flex gap-1 overflow-x-auto">
+        <button data-tab="projects" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-amber-400 text-amber-400 flex items-center gap-1.5 whitespace-nowrap">
+          <span>🏗️</span> Obras
+        </button>
+        <button data-tab="plan" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <span>🗺️</span> Planta
+        </button>
+        <button data-tab="batch" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <span>📥</span> Upload em Lote
+          <span id="batchBadge" class="hidden bg-amber-400 text-slate-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button data-tab="stages" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <span>🏷️</span> Etapas
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- INPUTS OCULTOS -->
+  <input type="file" id="hiddenPlanInput" accept="application/pdf,image/png,image/jpeg,image/webp" class="hidden" />
+  <input type="file" id="hiddenBatchInput" accept="image/*" multiple class="hidden" />
+  <input type="file" id="hiddenPinPhotoInput" accept="image/*" capture="environment" class="hidden" />
+  <input type="file" id="hiddenPinGalleryInput" accept="image/*" multiple class="hidden" />
+
+  <!-- BANNER DE POSICIONAMENTO DE NOVO PINO DO LOTE -->
+  <div id="batchPlaceBanner" class="no-print hidden bg-amber-400 text-slate-950 px-3 sm:px-6 py-2.5 border-b border-amber-500 shadow-sm">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="font-semibold flex items-center gap-2">
+        <span>📍</span>
+        <span>Clique ou toque no ponto exato da planta para criar o pino com as fotos selecionadas.</span>
+      </div>
+      <button id="btnCancelBatchPlace" class="bg-slate-900 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-slate-800">
+        Cancelar
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA DE FERRAMENTAS & FILTROS (ABA PLANTA) -->
+  <div id="toolbarBar" class="no-print bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 hidden">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+        <button id="modeSelect" class="px-3 py-1 rounded-md text-xs font-semibold bg-white shadow text-slate-900">
+          👆 Selecionar / Arrastar
+        </button>
+        <button id="modeAddPin" class="px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">
+          📍 Adicionar Pino
+        </button>
+      </div>
+      <div id="stageFilters" class="flex items-center gap-1.5 flex-wrap"></div>
+      <div class="flex items-center gap-1">
+        <button id="zoomOut" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+        <span id="zoomLabel" class="text-xs font-mono w-12 text-center">100%</span>
+        <button id="zoomIn" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+        <button id="zoomReset" class="px-2.5 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA: OBRAS -->
+  <section id="projectsTabView" class="no-print flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-6">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Cadastro de Obra & Personalização do Relatório</h2>
+      <p class="text-sm text-slate-600 mb-4">Crie a obra e defina opcionalmente a capa (render), o logo e as cores da construtora para o PDF.</p>
+
+      <form id="projectForm" class="space-y-4">
+        <input type="hidden" id="projectEditId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Obra *</label>
+            <input type="text" id="projNameInput" required placeholder="Ex.: Residência Silva" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente / Proprietário</label>
+            <input type="text" id="projClientInput" placeholder="Ex.: João e Maria" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Endereço / Cidade</label>
+            <input type="text" id="projAddressInput" placeholder="Ex.: Araçatuba - SP" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Início</label>
+            <input type="date" id="projStartDateInput" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="projStatusInput" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <option value="Em andamento">Em andamento</option>
+              <option value="Pausada">Pausada</option>
+              <option value="Concluída">Concluída</option>
+              <option value="Orçamento">Orçamento</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Construtora (Capa)</label>
+            <input type="text" id="projCompanyInput" placeholder="Ex.: Yama Engenharia" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <!-- Personalização Visual do Relatório -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Visual da Capa do Relatório (Opcional)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cor Primária</label>
+              <div class="flex items-center gap-2">
+                <input type="color" id="projColorPrimary" value="#2B2623" class="w-10 h-9 rounded border border-slate-300 cursor-pointer bg-white p-0.5" />
+                <span class="text-xs text-slate-500">Topo / Títulos</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cor de Destaque</label>
+              <div class="flex items-center gap-2">
+                <input type="color" id="projColorAccent" value="#9C523B" class="w-10 h-9 rounded border border-slate-300 cursor-pointer bg-white p-0.5" />
+                <span class="text-xs text-slate-500">Barras / Badges</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Imagem de Capa (Render)</label>
+              <input type="file" id="projCoverInput" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800" />
+              <div id="projCoverStatus" class="text-[11px] text-emerald-700 mt-1 hidden">✓ Capa carregada</div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Logo da Construtora</label>
+              <input type="file" id="projLogoInput" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800" />
+              <div id="projLogoStatus" class="text-[11px] text-emerald-700 mt-1 hidden">✓ Logo carregado</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" id="btnCancelEditProject" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg">
+            Cancelar
+          </button>
+          <button type="submit" id="btnSaveProject" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-6 py-2.5 rounded-lg shadow">
+            + Criar Obra
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-slate-900">Minhas Obras</h3>
+      <span id="projectsCountLabel" class="text-xs text-slate-500">0 obras</span>
+    </div>
+    <div id="projectsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+  </section>
+
+  <!-- ÁREA PRINCIPAL: ABA PLANTA -->
+  <main id="planTabView" class="no-print hidden flex-1 flex-col lg:flex-row max-w-[1600px] w-full mx-auto">
+    <section class="flex-1 blueprint-grid-bg p-3 sm:p-5 flex flex-col items-center justify-center min-h-[70vh] overflow-hidden relative">
+
+      <!-- ESTADO INICIAL: SEM OBRA -->
+      <div id="noProjectContainer" class="hidden w-full max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+        <div class="text-4xl mb-3">🏗️</div>
+        <h2 class="text-lg font-bold text-slate-900 mb-2">Nenhuma obra selecionada</h2>
+        <p class="text-sm text-slate-600 mb-5">Cadastre ou selecione uma obra primeiro para carregar as plantas dela.</p>
+        <button id="btnGoToProjects" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-5 py-2.5 rounded-xl">
+          Ir para Obras
+        </button>
+      </div>
+
+      <!-- ESTADO INICIAL: SEM PLANTA NA OBRA -->
+      <div id="emptyStateContainer" class="hidden w-full max-w-xl mx-auto">
+        <div id="dropzoneBox" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-10 text-center shadow-sm transition hover:border-amber-400 cursor-pointer">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl">
+            📄
+          </div>
+          <h2 class="text-xl font-bold text-slate-900 mb-2">Carregue a planta baixa desta obra</h2>
+          <p id="emptyStateProjectName" class="text-xs font-semibold text-amber-700 bg-amber-50 inline-block px-2.5 py-1 rounded-full mb-3"></p>
+          <p class="text-sm text-slate-600 mb-6">
+            Envie o arquivo <strong>PDF original</strong> do projeto ou uma imagem <strong>JPG / PNG</strong>.
+          </p>
+          <button id="btnEmptyUpload" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 py-3 rounded-xl shadow transition">
+            Selecionar PDF ou Imagem
+          </button>
+          <p class="text-xs text-slate-400 mt-4">Ou arraste e solte o arquivo aqui</p>
+        </div>
+      </div>
+
+      <!-- VISUALIZADOR DA PLANTA -->
+      <div id="viewerContainer" class="hidden w-full h-full flex items-center justify-center overflow-hidden relative select-none">
+        <div id="canvasViewport" class="relative origin-center cursor-grab active:cursor-grabbing" style="transform: translate(0px, 0px) scale(1);">
+          <img id="planImageEl" alt="Planta Baixa" class="max-w-full max-h-[75vh] object-contain shadow-xl bg-white rounded border border-slate-300 block pointer-events-none" />
+          <div id="pinsLayer" class="absolute inset-0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAINEL LATERAL -->
+    <aside id="sidebarPanel" class="hidden w-full lg:w-[400px] xl:w-[430px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex-col max-h-none lg:max-h-[calc(100vh-145px)] lg:sticky lg:top-[110px]">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="sidebarTitle" class="font-bold text-slate-900 text-base">Pinos na Planta</h3>
+          <p id="sidebarSubtitle" class="text-xs text-slate-500">Clique em um pino para ver as fotos</p>
+        </div>
+        <button id="btnBackToPinList" class="hidden text-xs font-medium text-amber-700 hover:text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">
+          ← Ver todos
+        </button>
+      </div>
+      <div id="sidebarContent" class="p-4 overflow-y-auto flex-1 space-y-3"></div>
+    </aside>
+  </main>
+
+  <!-- ABA: UPLOAD EM LOTE -->
+  <section id="batchTabView" class="no-print hidden flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 pb-28">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Upload em Lote (Caixa de Entrada)</h2>
+        <p class="text-sm text-slate-600">As datas de fotos do <strong>WhatsApp</strong> são identificadas automaticamente pelo nome do arquivo.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnBatchAddFiles" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow">
+          + Selecionar Fotos
+        </button>
+        <button id="btnBatchSelectAll" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg">
+          Marcar Todas
+        </button>
+        <button id="btnBatchClearSelection" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg">
+          Limpar
+        </button>
+      </div>
+    </div>
+
+    <div id="batchGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+
+    <div id="batchActionBar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex flex-wrap items-center gap-3 z-40 border border-slate-700 max-w-[95vw]">
+      <span id="batchSelectedCount" class="text-sm font-semibold text-amber-400">0 selecionadas</span>
+      <button id="btnOpenBatchAssign" class="bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg">
+        Associar a Pino Existente
+      </button>
+      <button id="btnOpenBatchNewPin" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg">
+        Criar Novo Pino na Planta
+      </button>
+      <button id="btnBatchDeleteSelected" class="bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg">
+        Excluir
+      </button>
+    </div>
+  </section>
+
+  <!-- ABA: GERENCIAMENTO DE ETAPAS -->
+  <section id="stagesTabView" class="no-print hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-6">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Gerenciar Etapas da Obra</h2>
+      <p class="text-sm text-slate-600 mb-4">Crie ou edite as etapas usadas para categorizar e filtrar os pinos na planta.</p>
+
+      <form id="stageForm" class="flex flex-wrap items-end gap-3">
+        <input type="hidden" id="stageEditId" />
+        <div class="flex-1 min-w-[200px]">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Etapa</label>
+          <input type="text" id="stageNameInput" placeholder="Ex.: Pintura, Marcenaria, Acabamento..." required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Cor</label>
+          <input type="color" id="stageColorInput" value="#2563eb" class="w-12 h-9 rounded border border-slate-300 cursor-pointer p-0.5 bg-white" />
+        </div>
+        <button type="submit" id="btnSaveStage" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+          Adicionar Etapa
+        </button>
+        <button type="button" id="btnCancelEditStage" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg">
+          Cancelar
+        </button>
+      </form>
+    </div>
+
+    <div id="stagesList" class="space-y-2.5"></div>
+  </section>
+
+  <!-- MODAL: NOVO PINO -->
+  <div id="newPinModal" class="no-print fixed inset-0 bg-slate-950/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-3">Novo Pino na Planta</h3>
+      <form id="newPinForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título / Ponto</label>
+          <input type="text" id="pinTitleInput" placeholder="Ex.: Parede hidráulica do banheiro" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Etapa</label>
+            <select id="pinStageInput" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ambiente</label>
+            <input type="text" id="pinRoomInput" placeholder="Ex.: Suíte Master" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observações</label>
+          <textarea id="pinNotesInput" rows="2" placeholder="Detalhes técnicos ou pendências..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelNewPin" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-semibold">Salvar Pino</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ASSOCIAR LOTE A PINO EXISTENTE -->
+  <div id="batchAssignModal" class="no-print fixed inset-0 bg-slate-950/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-2">Associar a Pino Existente</h3>
+      <p class="text-xs text-slate-600 mb-3">Escolha o pino da planta atual que receberá as fotos selecionadas.</p>
+      <select id="batchAssignPinSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4"></select>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btnCancelBatchAssign" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium">Cancelar</button>
+        <button type="button" id="btnConfirmBatchAssign" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CRIAR NOVO PINO DO LOTE -->
+  <div id="batchNewPinModal" class="no-print fixed inset-0 bg-slate-950/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-2">Criar Novo Pino com Fotos</h3>
+      <p class="text-xs text-slate-600 mb-3">Preencha os dados e em seguida clique no ponto exato da planta.</p>
+      <form id="batchNewPinForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título / Ponto</label>
+          <input type="text" id="batchPinTitle" required placeholder="Ex.: Passagem de conduítes" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Etapa</label>
+            <select id="batchPinStage" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ambiente</label>
+            <input type="text" id="batchPinRoom" placeholder="Ex.: Cozinha" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelBatchNewPin" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-400 text-slate-950 text-sm font-semibold">Posicionar na Planta →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ESCOLHER PÁGINA DO PDF -->
+  <div id="pdfPageModal" class="no-print fixed inset-0 bg-slate-950/65 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 mb-2">PDF com múltiplas páginas</h3>
+      <p class="text-xs text-slate-600 mb-3">Escolha qual página deseja importar como planta:</p>
+      <div class="flex items-center gap-3 mb-4">
+        <label class="text-sm font-medium">Página:</label>
+        <input type="number" id="pdfPageNumberInput" min="1" value="1" class="w-24 border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+        <span id="pdfPageTotalLabel" class="text-xs text-slate-500">de 1</span>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelPdfPage" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium">Cancelar</button>
+        <button id="btnConfirmPdfPage" class="px-4 py-2 rounded-lg bg-rose-600 text-white text-sm font-semibold">Importar Página</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÁREA DE IMPRESSÃO / RELATÓRIO -->
+  <div id="printReportArea" class="print-only"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const DEFAULT_STAGES = [
+      { id: 'st-fundacao', name: 'Fundação', color: '#78350f' },
+      { id: 'st-estrutura', name: 'Estrutura', color: '#dc2626' },
+      { id: 'st-alvenaria', name: 'Alvenaria', color: '#d97706' },
+      { id: 'st-hidraulica', name: 'Hidráulica', color: '#2563eb' },
+      { id: 'st-eletrica', name: 'Elétrica', color: '#7c3aed' },
+      { id: 'st-revestimento', name: 'Revestimento', color: '#059669' }
+    ];
+
+    let state = {
+      projects: [],
+      activeProjectId: null,
+      plans: [],
+      activePlanId: null,
+      stages: [...DEFAULT_STAGES],
+      batchPhotos: []
+    };
+
+    let ui = {
+      tab: 'projects',
+      mode: 'select',
+      selectedStageFilter: 'all',
+      selectedPinId: null,
+      zoom: 1, panX: 0, panY: 0,
+      isDragging: false, dragStartX: 0, dragStartY: 0,
+      pendingPinCoords: null,
+      selectedBatchIds: new Set(),
+      pendingBatchPinData: null,
+      pendingPdfDoc: null,
+      pendingPdfFileName: '',
+      tempCoverUrl: null,
+      tempLogoUrl: null
+    };
+
+    // === INDEXEDDB ===
+    const DB_NAME = 'PlantaFotoDB';
+    const DB_STORE = 'appState';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveState() {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(state, 'main');
+      } catch (e) { console.warn('Erro IndexedDB:', e); }
+    }
+
+    async function loadState() {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get('main');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+    // === EXTRATOR DE DATA (WHATSAPP / CÂMERA) ===
+    function extractPhotoDate(file) {
+      const name = file.name || '';
+      let m = name.match(/(\d{4})[-_.](\d{2})[-_.](\d{2})/);
+      if (m) {
+        const d = `${m[1]}-${m[2]}-${m[3]}`;
+        if (isValidDateStr(d)) return d;
+      }
+      m = name.match(/(20\d{2})(\d{2})(\d{2})/);
+      if (m) {
+        const d = `${m[1]}-${m[2]}-${m[3]}`;
+        if (isValidDateStr(d)) return d;
+      }
+      if (file.lastModified) return new Date(file.lastModified).toISOString().slice(0, 10);
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function isValidDateStr(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+    }
+
+    function formatDateBR(dateStr) {
+      if (!dateStr) return 'Sem data';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const [y, m, d] = dateStr.split('-');
+        return `${d}/${m}/${y}`;
+      }
+      const d = new Date(dateStr);
+      return isNaN(d) ? String(dateStr) : d.toLocaleDateString('pt-BR');
+    }
+
+    // === HELPERS ===
+    function uid(prefix = 'id') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+    function getActiveProject() {
+      return state.projects.find(p => p.id === state.activeProjectId) || null;
+    }
+    function getProjectPlans(projectId) {
+      return state.plans.filter(p => p.projectId === projectId);
+    }
+    function getActivePlan() {
+      const proj = getActiveProject();
+      if (!proj) return null;
+      return state.plans.find(p => p.id === state.activePlanId && p.projectId === proj.id) || null;
+    }
+    function getStage(id) {
+      return state.stages.find(s => s.id === id) || { id: 'none', name: 'Sem etapa', color: '#475569' };
+    }
+
+    function compressImageFile(file, maxWidth = 1400, quality = 0.82) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // === RENDER GERAL ===
+    function renderAll() {
+      renderProjectSelector();
+      renderPlanSelector();
+      renderProjectsTab();
+      renderStageFilters();
+      renderPlanView();
+      renderSidebar();
+      renderBatchTab();
+      renderStagesTab();
+      updateTabUI();
+    }
+
+    function updateTabUI() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === ui.tab;
+        btn.classList.toggle('border-amber-400', active);
+        btn.classList.toggle('text-amber-400', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+
+      document.getElementById('projectsTabView').classList.toggle('hidden', ui.tab !== 'projects');
+      document.getElementById('planTabView').classList.toggle('hidden', ui.tab !== 'plan');
+      document.getElementById('planTabView').classList.toggle('flex', ui.tab === 'plan');
+      document.getElementById('toolbarBar').classList.toggle('hidden', ui.tab !== 'plan' || !getActivePlan());
+      document.getElementById('batchTabView').classList.toggle('hidden', ui.tab !== 'batch');
+      document.getElementById('stagesTabView').classList.toggle('hidden', ui.tab !== 'stages');
+
+      const badge = document.getElementById('batchBadge');
+      if (state.batchPhotos.length > 0) {
+        badge.textContent = state.batchPhotos.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderProjectSelector() {
+      const sel = document.getElementById('projectSelect');
+      sel.innerHTML = '';
+      if (state.projects.length === 0) {
+        const opt = document.createElement('option');
+        opt.textContent = 'Crie uma obra primeiro';
+        sel.appendChild(opt);
+        return;
+      }
+      state.projects.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.name;
+        if (p.id === state.activeProjectId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderPlanSelector() {
+      const sel = document.getElementById('planSelect');
+      sel.innerHTML = '';
+      const proj = getActiveProject();
+      const projPlans = proj ? getProjectPlans(proj.id) : [];
+      if (projPlans.length === 0) {
+        const opt = document.createElement('option');
+        opt.textContent = proj ? 'Sem plantas nesta obra' : '—';
+        sel.appendChild(opt);
+        return;
+      }
+      projPlans.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} (${p.pins.length} pinos)`;
+        if (p.id === state.activePlanId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderProjectsTab() {
+      const list = document.getElementById('projectsList');
+      const countEl = document.getElementById('projectsCountLabel');
+      list.innerHTML = '';
+      countEl.textContent = `${state.projects.length} obra(s)`;
+
+      if (state.projects.length === 0) {
+        list.innerHTML = '<div class="col-span-full text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400 text-sm">Nenhuma obra cadastrada ainda. Preencha o formulário acima para começar.</div>';
+        return;
+      }
+
+      const statusColors = {
+        'Em andamento': 'bg-emerald-100 text-emerald-800',
+        'Pausada': 'bg-amber-100 text-amber-800',
+        'Concluída': 'bg-blue-100 text-blue-800',
+        'Orçamento': 'bg-slate-100 text-slate-700'
+      };
+
+      state.projects.forEach(proj => {
+        const active = proj.id === state.activeProjectId;
+        const projPlans = getProjectPlans(proj.id);
+        const totalPins = projPlans.reduce((acc, p) => acc + p.pins.length, 0);
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border-2 overflow-hidden shadow-sm transition ${active ? 'border-amber-400 ring-1 ring-amber-400/30' : 'border-slate-200 hover:border-slate-300'}`;
+        card.innerHTML = `
+          ${proj.coverUrl ? `<div class="h-28 bg-slate-100 relative overflow-hidden"><img src="${proj.coverUrl}" class="w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div></div>` : `<div class="h-2 w-full" style="background:${proj.colorAccent || '#9C523B'}"></div>`}
+          <div class="p-4">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <h4 class="font-bold text-slate-900 text-base">${proj.name}</h4>
+                <p class="text-xs text-slate-500">${proj.client || 'Cliente não informado'}${proj.address ? ' • ' + proj.address : ''}</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${statusColors[proj.status] || 'bg-slate-100 text-slate-700'}">${proj.status}</span>
+            </div>
+            <div class="text-xs text-slate-600 mb-3 flex flex-wrap gap-x-3 gap-y-1">
+              <span>📅 Início: <strong>${proj.startDate ? formatDateBR(proj.startDate) : '—'}</strong></span>
+              <span>📄 <strong>${projPlans.length}</strong> planta(s)</span>
+              <span>📍 <strong>${totalPins}</strong> pino(s)</span>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+              <button class="open-btn flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-1.5 rounded-lg">Abrir Obra</button>
+              <button class="edit-btn bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg">Editar</button>
+              <button class="del-btn bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium px-3 py-1.5 rounded-lg">Excluir</button>
+            </div>
+          </div>
+        `;
+        card.querySelector('.open-btn').onclick = () => {
+          state.activeProjectId = proj.id;
+          const pList = getProjectPlans(proj.id);
+          state.activePlanId = pList.length ? pList[0].id : null;
+          ui.selectedPinId = null;
+          ui.tab = 'plan';
+          saveState(); renderAll();
+        };
+        card.querySelector('.edit-btn').onclick = () => {
+          document.getElementById('projectEditId').value = proj.id;
+          document.getElementById('projNameInput').value = proj.name;
+          document.getElementById('projClientInput').value = proj.client || '';
+          document.getElementById('projAddressInput').value = proj.address || '';
+          document.getElementById('projStartDateInput').value = proj.startDate || '';
+          document.getElementById('projStatusInput').value = proj.status || 'Em andamento';
+          document.getElementById('projCompanyInput').value = proj.companyName || '';
+          document.getElementById('projColorPrimary').value = proj.colorPrimary || '#2B2623';
+          document.getElementById('projColorAccent').value = proj.colorAccent || '#9C523B';
+          ui.tempCoverUrl = proj.coverUrl || null;
+          ui.tempLogoUrl = proj.logoUrl || null;
+          document.getElementById('projCoverStatus').classList.toggle('hidden', !ui.tempCoverUrl);
+          document.getElementById('projLogoStatus').classList.toggle('hidden', !ui.tempLogoUrl);
+          document.getElementById('btnSaveProject').textContent = 'Salvar Alterações';
+          document.getElementById('btnCancelEditProject').classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        card.querySelector('.del-btn').onclick = () => {
+          if (confirm(`Excluir a obra "${proj.name}" e todas as suas plantas/fotos?`)) {
+            state.projects = state.projects.filter(p => p.id !== proj.id);
+            state.plans = state.plans.filter(p => p.projectId !== proj.id);
+            if (state.activeProjectId === proj.id) {
+              state.activeProjectId = state.projects[0]?.id || null;
+              const nextPlans = state.activeProjectId ? getProjectPlans(state.activeProjectId) : [];
+              state.activePlanId = nextPlans[0]?.id || null;
+            }
+            saveState(); renderAll();
+          }
+        };
+        list.appendChild(card);
+      });
+    }
+
+    function renderStageFilters() {
+      const container = document.getElementById('stageFilters');
+      container.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.className = `px-2.5 py-1 rounded-full text-xs font-semibold transition ${ui.selectedStageFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+      allBtn.textContent = 'Todas';
+      allBtn.onclick = () => { ui.selectedStageFilter = 'all'; renderStageFilters(); renderPins(); };
+      container.appendChild(allBtn);
+
+      state.stages.forEach(st => {
+        const btn = document.createElement('button');
+        const active = ui.selectedStageFilter === st.id;
+        btn.className = `px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition ${active ? 'text-white border-transparent shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`;
+        if (active) btn.style.backgroundColor = st.color;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : st.color}"></span>${st.name}`;
+        btn.onclick = () => { ui.selectedStageFilter = st.id; renderStageFilters(); renderPins(); };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderPlanView() {
+      const proj = getActiveProject();
+      const plan = getActivePlan();
+      const noProjEl = document.getElementById('noProjectContainer');
+      const emptyEl = document.getElementById('emptyStateContainer');
+      const viewerEl = document.getElementById('viewerContainer');
+      const sidebarEl = document.getElementById('sidebarPanel');
+      const bannerEl = document.getElementById('batchPlaceBanner');
+
+      if (!proj) {
+        noProjEl.classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+        viewerEl.classList.add('hidden');
+        sidebarEl.classList.add('hidden');
+        bannerEl.classList.add('hidden');
+        return;
+      }
+      noProjEl.classList.add('hidden');
+
+      if (!plan) {
+        emptyEl.classList.remove('hidden');
+        document.getElementById('emptyStateProjectName').textContent = `Obra ativa: ${proj.name}`;
+        viewerEl.classList.add('hidden');
+        sidebarEl.classList.add('hidden');
+        bannerEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      viewerEl.classList.remove('hidden');
+      sidebarEl.classList.remove('hidden');
+      sidebarEl.classList.add('flex');
+      bannerEl.classList.toggle('hidden', !ui.pendingBatchPinData);
+
+      const imgEl = document.getElementById('planImageEl');
+      if (imgEl.getAttribute('src') !== plan.imageUrl) imgEl.setAttribute('src', plan.imageUrl);
+      applyTransform();
+      renderPins();
+    }
+
+    function applyTransform() {
+      const vp = document.getElementById('canvasViewport');
+      vp.style.transform = `translate(${ui.panX}px, ${ui.panY}px) scale(${ui.zoom})`;
+      document.getElementById('zoomLabel').textContent = `${Math.round(ui.zoom * 100)}%`;
+    }
+
+    function renderPins() {
+      const plan = getActivePlan();
+      const layer = document.getElementById('pinsLayer');
+      layer.innerHTML = '';
+      if (!plan) return;
+
+      plan.pins.forEach((pin, idx) => {
+        if (ui.selectedStageFilter !== 'all' && pin.stageId !== ui.selectedStageFilter) return;
+        const st = getStage(pin.stageId);
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `pin-marker ${ui.selectedPinId === pin.id ? 'active' : ''}`;
+        el.style.left = `${pin.x}%`;
+        el.style.top = `${pin.y}%`;
+        el.title = `${pin.title} (${st.name})`;
+        el.innerHTML = `
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full text-white font-bold text-xs flex items-center justify-center shadow-lg border-2 border-white" style="background:${st.color}">${idx + 1}</div>
+          <div class="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] mx-auto -mt-0.5" style="border-top-color:${st.color}"></div>
+        `;
+        el.onclick = (e) => {
+          e.stopPropagation();
+          ui.selectedPinId = pin.id;
+          renderPins(); renderSidebar();
+        };
+        layer.appendChild(el);
+      });
+    }
+
+    function renderSidebar() {
+      const plan = getActivePlan();
+      if (!plan) return;
+      const titleEl = document.getElementById('sidebarTitle');
+      const subEl = document.getElementById('sidebarSubtitle');
+      const backBtn = document.getElementById('btnBackToPinList');
+      const content = document.getElementById('sidebarContent');
+      content.innerHTML = '';
+
+      if (ui.selectedPinId) {
+        const pinIdx = plan.pins.findIndex(p => p.id === ui.selectedPinId);
+        const pin = plan.pins[pinIdx];
+        if (!pin) { ui.selectedPinId = null; renderSidebar(); return; }
+        const st = getStage(pin.stageId);
+        titleEl.textContent = `#${pinIdx + 1} ${pin.title}`;
+        subEl.textContent = `${st.name}${pin.room ? ' • ' + pin.room : ''}`;
+        backBtn.classList.remove('hidden');
+
+        const card = document.createElement('div');
+        card.className = 'space-y-4';
+        card.innerHTML = `
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-600 space-y-1">
+            <div><strong class="text-slate-800">Etapa:</strong> <span class="inline-block px-2 py-0.5 rounded-full text-white text-[10px] font-semibold" style="background:${st.color}">${st.name}</span></div>
+            ${pin.room ? `<div><strong class="text-slate-800">Ambiente:</strong> ${pin.room}</div>` : ''}
+            ${pin.notes ? `<div><strong class="text-slate-800">Obs:</strong> ${pin.notes}</div>` : ''}
+          </div>
+          <div class="flex gap-2">
+            <button id="btnAddCameraPhoto" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 rounded-lg">📷 Tirar Foto</button>
+            <button id="btnAddGalleryPhoto" class="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-semibold py-2 rounded-lg">🖼️ Galeria</button>
+          </div>
+          <div class="space-y-2" id="pinPhotosList"></div>
+          <div class="pt-3 border-t border-slate-200 flex justify-end">
+            <button id="btnDeletePin" class="text-xs text-rose-600 hover:text-rose-700 font-semibold">🗑️ Excluir este pino</button>
+          </div>
+        `;
+        content.appendChild(card);
+
+        card.querySelector('#btnAddCameraPhoto').onclick = () => document.getElementById('hiddenPinPhotoInput').click();
+        card.querySelector('#btnAddGalleryPhoto').onclick = () => document.getElementById('hiddenPinGalleryInput').click();
+        card.querySelector('#btnDeletePin').onclick = () => {
+          if (confirm('Excluir este pino e todas as suas fotos?')) {
+            plan.pins = plan.pins.filter(p => p.id !== pin.id);
+            ui.selectedPinId = null;
+            saveState(); renderAll();
+          }
+        };
+
+        const photosList = card.querySelector('#pinPhotosList');
+        if (!pin.photos || pin.photos.length === 0) {
+          photosList.innerHTML = '<p class="text-xs text-slate-400 text-center py-6 border border-dashed border-slate-200 rounded-xl">Nenhuma foto anexada a este ponto ainda.</p>';
+        } else {
+          pin.photos.forEach(ph => {
+            const pCard = document.createElement('div');
+            pCard.className = 'rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm';
+            const dateVal = ph.photoDate || new Date(ph.createdAt || Date.now()).toISOString().slice(0, 10);
+            pCard.innerHTML = `
+              <img src="${ph.dataUrl}" alt="Foto da obra" class="w-full h-48 object-cover" />
+              <div class="p-2 flex items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 border-t border-slate-100">
+                <label class="flex items-center gap-1">
+                  <span>📅</span>
+                  <input type="date" value="${dateVal}" class="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px]" />
+                </label>
+                <button class="text-rose-600 font-medium hover:underline">Remover</button>
+              </div>
+            `;
+            pCard.querySelector('input[type="date"]').onchange = (e) => { ph.photoDate = e.target.value; saveState(); };
+            pCard.querySelector('button').onclick = () => {
+              pin.photos = pin.photos.filter(item => item.id !== ph.id);
+              saveState(); renderSidebar();
+            };
+            photosList.appendChild(pCard);
+          });
+        }
+      } else {
+        titleEl.textContent = `Pinos na Planta (${plan.pins.length})`;
+        subEl.textContent = 'Ative "Adicionar Pino" para marcar um ponto';
+        backBtn.classList.add('hidden');
+        if (plan.pins.length === 0) {
+          content.innerHTML = '<div class="text-center py-10 text-sm text-slate-400">Nenhum pino marcado ainda.<br>Clique em <strong>Adicionar Pino</strong> acima.</div>';
+          return;
+        }
+        plan.pins.forEach((pin, idx) => {
+          const st = getStage(pin.stageId);
+          const item = document.createElement('button');
+          item.className = 'w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/30 transition flex items-center gap-3';
+          item.innerHTML = `
+            <div class="w-7 h-7 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0" style="background:${st.color}">${idx + 1}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-sm text-slate-900 truncate">${pin.title}</div>
+              <div class="text-xs text-slate-500">${st.name}${pin.room ? ' • ' + pin.room : ''} • ${pin.photos ? pin.photos.length : 0} foto(s)</div>
+            </div>
+          `;
+          item.onclick = () => { ui.selectedPinId = pin.id; renderPins(); renderSidebar(); };
+          content.appendChild(item);
+        });
+      }
+    }
+
+    function renderBatchTab() {
+      const grid = document.getElementById('batchGrid');
+      const bar = document.getElementById('batchActionBar');
+      grid.innerHTML = '';
+      if (state.batchPhotos.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500">Nenhuma foto na caixa de entrada. Clique em <strong>+ Selecionar Fotos</strong> para começar.</div>';
+        bar.classList.add('hidden');
+        return;
+      }
+      state.batchPhotos.forEach(ph => {
+        const selected = ui.selectedBatchIds.has(ph.id);
+        const card = document.createElement('div');
+        card.className = `relative rounded-xl overflow-hidden border-2 cursor-pointer transition bg-white ${selected ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-slate-200 hover:border-slate-300'}`;
+        card.innerHTML = `
+          <img src="${ph.dataUrl}" class="w-full h-36 object-cover" />
+          <div class="absolute top-2 left-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow ${selected ? 'bg-amber-400 text-slate-950' : 'bg-white/90 text-slate-400'}">${selected ? '✓' : ''}</div>
+          <div class="p-2 text-[10px] text-slate-600 space-y-0.5">
+            <div class="truncate font-medium">${ph.name || 'Foto'}</div>
+            <div class="text-amber-700 font-semibold">📅 ${formatDateBR(ph.photoDate)}</div>
+          </div>
+        `;
+        card.onclick = () => {
+          if (selected) ui.selectedBatchIds.delete(ph.id);
+          else ui.selectedBatchIds.add(ph.id);
+          renderBatchTab();
+        };
+        grid.appendChild(card);
+      });
+      if (ui.selectedBatchIds.size > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('batchSelectedCount').textContent = `${ui.selectedBatchIds.size} selecionada(s)`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function renderStagesTab() {
+      const list = document.getElementById('stagesList');
+      list.innerHTML = '';
+      state.stages.forEach(st => {
+        const row = document.createElement('div');
+        row.className = 'bg-white border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="w-5 h-5 rounded-full border border-black/10" style="background:${st.color}"></span>
+            <span class="font-semibold text-sm text-slate-900">${st.name}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="edit-btn text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">Editar</button>
+            <button class="del-btn text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">Excluir</button>
+          </div>
+        `;
+        row.querySelector('.edit-btn').onclick = () => {
+          document.getElementById('stageEditId').value = st.id;
+          document.getElementById('stageNameInput').value = st.name;
+          document.getElementById('stageColorInput').value = st.color;
+          document.getElementById('btnSaveStage').textContent = 'Salvar Alterações';
+          document.getElementById('btnCancelEditStage').classList.remove('hidden');
+        };
+        row.querySelector('.del-btn').onclick = () => {
+          if (state.stages.length <= 1) { alert('Mantenha pelo menos uma etapa cadastrada.'); return; }
+          if (confirm(`Excluir a etapa "${st.name}"?`)) {
+            state.stages = state.stages.filter(item => item.id !== st.id);
+            saveState(); renderAll();
+          }
+        };
+        list.appendChild(row);
+      });
+    }
+
+    // === UPLOAD PDF / IMAGEM ===
+    async function handlePlanFile(file) {
+      if (!file) return;
+      if (!getActiveProject()) {
+        alert('Cadastre ou selecione uma obra primeiro na aba Obras.');
+        ui.tab = 'projects'; updateTabUI(); return;
+      }
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          if (pdfDoc.numPages > 1) {
+            ui.pendingPdfDoc = pdfDoc;
+            ui.pendingPdfFileName = file.name;
+            document.getElementById('pdfPageNumberInput').max = pdfDoc.numPages;
+            document.getElementById('pdfPageNumberInput').value = 1;
+            document.getElementById('pdfPageTotalLabel').textContent = `de ${pdfDoc.numPages}`;
+            document.getElementById('pdfPageModal').classList.remove('hidden');
+            document.getElementById('pdfPageModal').classList.add('flex');
+          } else {
+            await renderPdfPageAndCreatePlan(pdfDoc, 1, file.name);
+          }
+        } catch (err) { alert('Erro ao ler PDF: ' + err.message); }
+      } else if (file.type.startsWith('image/')) {
+        const dataUrl = await compressImageFile(file, 2400, 0.9);
+        createPlan(file.name.replace(/\.[^.]+$/, ''), dataUrl);
+      }
+    }
+
+    async function renderPdfPageAndCreatePlan(pdfDoc, pageNum, fileName) {
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width; canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      createPlan(`${fileName.replace(/\.pdf$/i, '')} (Pág. ${pageNum})`, canvas.toDataURL('image/jpeg', 0.88));
+    }
+
+    function createPlan(name, imageUrl) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const newPlan = { id: uid('plan'), projectId: proj.id, name, imageUrl, pins: [] };
+      state.plans.push(newPlan);
+      state.activePlanId = newPlan.id;
+      ui.selectedPinId = null;
+      ui.zoom = 1; ui.panX = 0; ui.panY = 0;
+      ui.tab = 'plan';
+      saveState(); renderAll();
+    }
+
+    function populateStageSelect(selectId) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '';
+      state.stages.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.id; opt.textContent = st.name; sel.appendChild(opt);
+      });
+    }
+
+    // === EVENTOS ===
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => { ui.tab = btn.dataset.tab; updateTabUI(); };
+    });
+    document.getElementById('btnGoToProjects').onclick = () => { ui.tab = 'projects'; updateTabUI(); };
+
+    // Uploads de Capa e Logo da Obra
+    document.getElementById('projCoverInput').onchange = async (e) => {
+      if (!e.target.files[0]) return;
+      ui.tempCoverUrl = await compressImageFile(e.target.files[0], 1800, 0.85);
+      document.getElementById('projCoverStatus').classList.remove('hidden');
+    };
+    document.getElementById('projLogoInput').onchange = async (e) => {
+      if (!e.target.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        ui.tempLogoUrl = reader.result;
+        document.getElementById('projLogoStatus').classList.remove('hidden');
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    };
+
+    document.getElementById('projectForm').onsubmit = (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('projectEditId').value;
+      const data = {
+        name: document.getElementById('projNameInput').value.trim(),
+        client: document.getElementById('projClientInput').value.trim(),
+        address: document.getElementById('projAddressInput').value.trim(),
+        startDate: document.getElementById('projStartDateInput').value,
+        status: document.getElementById('projStatusInput').value,
+        companyName: document.getElementById('projCompanyInput').value.trim(),
+        colorPrimary: document.getElementById('projColorPrimary').value,
+        colorAccent: document.getElementById('projColorAccent').value,
+        coverUrl: ui.tempCoverUrl,
+        logoUrl: ui.tempLogoUrl
+      };
+      if (editId) {
+        const proj = state.projects.find(p => p.id === editId);
+        if (proj) Object.assign(proj, data);
+      } else {
+        const newProj = { id: uid('proj'), ...data };
+        state.projects.push(newProj);
+        state.activeProjectId = newProj.id;
+        state.activePlanId = null;
+      }
+      resetProjectForm();
+      saveState(); renderAll();
+    };
+
+    function resetProjectForm() {
+      document.getElementById('projectForm').reset();
+      document.getElementById('projectEditId').value = '';
+      document.getElementById('projColorPrimary').value = '#2B2623';
+      document.getElementById('projColorAccent').value = '#9C523B';
+      ui.tempCoverUrl = null; ui.tempLogoUrl = null;
+      document.getElementById('projCoverStatus').classList.add('hidden');
+      document.getElementById('projLogoStatus').classList.add('hidden');
+      document.getElementById('btnSaveProject').textContent = '+ Criar Obra';
+      document.getElementById('btnCancelEditProject').classList.add('hidden');
+    }
+    document.getElementById('btnCancelEditProject').onclick = resetProjectForm;
+
+    document.getElementById('projectSelect').onchange = (e) => {
+      state.activeProjectId = e.target.value;
+      const pList = getProjectPlans(state.activeProjectId);
+      state.activePlanId = pList[0]?.id || null;
+      ui.selectedPinId = null; ui.zoom = 1; ui.panX = 0; ui.panY = 0;
+      saveState(); renderAll();
+    };
+
+    document.getElementById('planSelect').onchange = (e) => {
+      state.activePlanId = e.target.value;
+      ui.selectedPinId = null; ui.zoom = 1; ui.panX = 0; ui.panY = 0;
+      saveState(); renderAll();
+    };
+
+    const planInput = document.getElementById('hiddenPlanInput');
+    document.getElementById('btnQuickUploadPdf').onclick = () => planInput.click();
+    document.getElementById('btnEmptyUpload').onclick = () => planInput.click();
+    document.getElementById('dropzoneBox').onclick = (e) => { if (e.target.id !== 'btnEmptyUpload') planInput.click(); };
+    planInput.onchange = (e) => { handlePlanFile(e.target.files[0]); e.target.value = ''; };
+
+    const dz = document.getElementById('dropzoneBox');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-amber-400', 'bg-amber-50/40'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('border-amber-400', 'bg-amber-50/40'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.classList.remove('border-amber-400', 'bg-amber-50/40');
+      if (e.dataTransfer.files[0]) handlePlanFile(e.dataTransfer.files[0]);
+    });
+
+    document.getElementById('btnCancelPdfPage').onclick = () => {
+      document.getElementById('pdfPageModal').classList.add('hidden'); ui.pendingPdfDoc = null;
+    };
+    document.getElementById('btnConfirmPdfPage').onclick = async () => {
+      const pageNum = parseInt(document.getElementById('pdfPageNumberInput').value, 10) || 1;
+      document.getElementById('pdfPageModal').classList.add('hidden');
+      if (ui.pendingPdfDoc) {
+        await renderPdfPageAndCreatePlan(ui.pendingPdfDoc, pageNum, ui.pendingPdfFileName);
+        ui.pendingPdfDoc = null;
+      }
+    };
+
+    document.getElementById('modeSelect').onclick = () => {
+      ui.mode = 'select';
+      document.getElementById('modeSelect').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-white shadow text-slate-900';
+      document.getElementById('modeAddPin').className = 'px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+    };
+    document.getElementById('modeAddPin').onclick = () => {
+      ui.mode = 'add';
+      document.getElementById('modeAddPin').className = 'px-3 py-1 rounded-md text-xs font-semibold bg-amber-400 shadow text-slate-950';
+      document.getElementById('modeSelect').className = 'px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+    };
+
+    document.getElementById('canvasViewport').addEventListener('click', (e) => {
+      if (e.target.closest('.pin-marker')) return;
+      const plan = getActivePlan();
+      if (!plan || (ui.mode !== 'add' && !ui.pendingBatchPinData)) return;
+      const rect = document.getElementById('planImageEl').getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      if (x < 0 || x > 100 || y < 0 || y > 100) return;
+
+      if (ui.pendingBatchPinData) {
+        const selectedPhotos = state.batchPhotos.filter(ph => ui.selectedBatchIds.has(ph.id));
+        const newPin = {
+          id: uid('pin'),
+          title: ui.pendingBatchPinData.title,
+          stageId: ui.pendingBatchPinData.stageId,
+          room: ui.pendingBatchPinData.room,
+          notes: '', x, y,
+          photos: selectedPhotos.map(p => ({ id: uid('ph'), dataUrl: p.dataUrl, photoDate: p.photoDate, createdAt: p.createdAt }))
+        };
+        plan.pins.push(newPin);
+        state.batchPhotos = state.batchPhotos.filter(ph => !ui.selectedBatchIds.has(ph.id));
+        ui.selectedBatchIds.clear(); ui.pendingBatchPinData = null; ui.selectedPinId = newPin.id;
+        saveState(); renderAll();
+      } else {
+        ui.pendingPinCoords = { x, y };
+        populateStageSelect('pinStageInput');
+        document.getElementById('pinTitleInput').value = '';
+        document.getElementById('pinRoomInput').value = '';
+        document.getElementById('pinNotesInput').value = '';
+        document.getElementById('newPinModal').classList.remove('hidden');
+        document.getElementById('newPinModal').classList.add('flex');
+      }
+    });
+
+    const viewer = document.getElementById('viewerContainer');
+    viewer.addEventListener('mousedown', (e) => {
+      if (ui.mode === 'add' || e.target.closest('.pin-marker')) return;
+      ui.isDragging = true; ui.dragStartX = e.clientX - ui.panX; ui.dragStartY = e.clientY - ui.panY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!ui.isDragging) return;
+      ui.panX = e.clientX - ui.dragStartX; ui.panY = e.clientY - ui.dragStartY; applyTransform();
+    });
+    window.addEventListener('mouseup', () => { ui.isDragging = false; });
+
+    document.getElementById('zoomIn').onclick = () => { ui.zoom = Math.min(4, ui.zoom + 0.25); applyTransform(); };
+    document.getElementById('zoomOut').onclick = () => { ui.zoom = Math.max(0.5, ui.zoom - 0.25); applyTransform(); };
+    document.getElementById('zoomReset').onclick = () => { ui.zoom = 1; ui.panX = 0; ui.panY = 0; applyTransform(); };
+
+    document.getElementById('btnCancelNewPin').onclick = () => {
+      document.getElementById('newPinModal').classList.add('hidden'); ui.pendingPinCoords = null;
+    };
+    document.getElementById('newPinForm').onsubmit = (e) => {
+      e.preventDefault();
+      const plan = getActivePlan();
+      if (!plan || !ui.pendingPinCoords) return;
+      const newPin = {
+        id: uid('pin'),
+        title: document.getElementById('pinTitleInput').value.trim(),
+        stageId: document.getElementById('pinStageInput').value,
+        room: document.getElementById('pinRoomInput').value.trim(),
+        notes: document.getElementById('pinNotesInput').value.trim(),
+        x: ui.pendingPinCoords.x, y: ui.pendingPinCoords.y, photos: []
+      };
+      plan.pins.push(newPin);
+      ui.selectedPinId = newPin.id; ui.pendingPinCoords = null;
+      document.getElementById('newPinModal').classList.add('hidden');
+      saveState(); renderAll();
+    };
+    document.getElementById('btnBackToPinList').onclick = () => { ui.selectedPinId = null; renderPins(); renderSidebar(); };
+
+    async function attachPhotosToSelectedPin(files) {
+      const plan = getActivePlan();
+      const pin = plan?.pins.find(p => p.id === ui.selectedPinId);
+      if (!pin || !files.length) return;
+      for (const file of files) {
+        const dataUrl = await compressImageFile(file);
+        const photoDate = extractPhotoDate(file);
+        pin.photos.push({ id: uid('ph'), dataUrl, photoDate, createdAt: Date.now() });
+      }
+      saveState(); renderSidebar();
+    }
+    document.getElementById('hiddenPinPhotoInput').onchange = (e) => { attachPhotosToSelectedPin(Array.from(e.target.files)); e.target.value = ''; };
+    document.getElementById('hiddenPinGalleryInput').onchange = (e) => { attachPhotosToSelectedPin(Array.from(e.target.files)); e.target.value = ''; };
+
+    const batchInput = document.getElementById('hiddenBatchInput');
+    document.getElementById('btnQuickUploadPhotos').onclick = () => { ui.tab = 'batch'; updateTabUI(); batchInput.click(); };
+    document.getElementById('btnBatchAddFiles').onclick = () => batchInput.click();
+    batchInput.onchange = async (e) => {
+      for (const file of Array.from(e.target.files)) {
+        const dataUrl = await compressImageFile(file);
+        const photoDate = extractPhotoDate(file);
+        state.batchPhotos.push({ id: uid('bph'), name: file.name, dataUrl, photoDate, createdAt: Date.now() });
+      }
+      e.target.value = ''; saveState(); renderBatchTab(); updateTabUI();
+    };
+    document.getElementById('btnBatchSelectAll').onclick = () => { state.batchPhotos.forEach(p => ui.selectedBatchIds.add(p.id)); renderBatchTab(); };
+    document.getElementById('btnBatchClearSelection').onclick = () => { ui.selectedBatchIds.clear(); renderBatchTab(); };
+    document.getElementById('btnBatchDeleteSelected').onclick = () => {
+      state.batchPhotos = state.batchPhotos.filter(p => !ui.selectedBatchIds.has(p.id));
+      ui.selectedBatchIds.clear(); saveState(); renderBatchTab(); updateTabUI();
+    };
+
+    document.getElementById('btnOpenBatchAssign').onclick = () => {
+      const plan = getActivePlan();
+      if (!plan || plan.pins.length === 0) { alert('Crie um pino na planta primeiro ou use "Criar Novo Pino na Planta".'); return; }
+      const sel = document.getElementById('batchAssignPinSelect');
+      sel.innerHTML = '';
+      plan.pins.forEach((p, idx) => {
+        const opt = document.createElement('option');
+        opt.value = p.id; opt.textContent = `#${idx + 1} ${p.title}`; sel.appendChild(opt);
+      });
+      document.getElementById('batchAssignModal').classList.remove('hidden');
+      document.getElementById('batchAssignModal').classList.add('flex');
+    };
+    document.getElementById('btnCancelBatchAssign').onclick = () => document.getElementById('batchAssignModal').classList.add('hidden');
+    document.getElementById('btnConfirmBatchAssign').onclick = () => {
+      const plan = getActivePlan();
+      const pin = plan?.pins.find(p => p.id === document.getElementById('batchAssignPinSelect').value);
+      if (!pin) return;
+      state.batchPhotos.filter(p => ui.selectedBatchIds.has(p.id)).forEach(ph => {
+        pin.photos.push({ id: uid('ph'), dataUrl: ph.dataUrl, photoDate: ph.photoDate, createdAt: ph.createdAt });
+      });
+      state.batchPhotos = state.batchPhotos.filter(p => !ui.selectedBatchIds.has(p.id));
+      ui.selectedBatchIds.clear();
+      document.getElementById('batchAssignModal').classList.add('hidden');
+      saveState(); renderAll();
+    };
+
+    document.getElementById('btnOpenBatchNewPin').onclick = () => {
+      if (!getActivePlan()) { alert('Carregue uma planta primeiro na aba Planta.'); return; }
+      populateStageSelect('batchPinStage');
+      document.getElementById('batchNewPinModal').classList.remove('hidden');
+      document.getElementById('batchNewPinModal').classList.add('flex');
+    };
+    document.getElementById('btnCancelBatchNewPin').onclick = () => document.getElementById('batchNewPinModal').classList.add('hidden');
+    document.getElementById('batchNewPinForm').onsubmit = (e) => {
+      e.preventDefault();
+      ui.pendingBatchPinData = {
+        title: document.getElementById('batchPinTitle').value.trim(),
+        stageId: document.getElementById('batchPinStage').value,
+        room: document.getElementById('batchPinRoom').value.trim()
+      };
+      document.getElementById('batchNewPinModal').classList.add('hidden');
+      ui.tab = 'plan'; renderAll();
+    };
+    document.getElementById('btnCancelBatchPlace').onclick = () => { ui.pendingBatchPinData = null; renderPlanView(); };
+
+    document.getElementById('stageForm').onsubmit = (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('stageEditId').value;
+      const name = document.getElementById('stageNameInput').value.trim();
+      const color = document.getElementById('stageColorInput').value;
+      if (editId) {
+        const st = state.stages.find(s => s.id === editId);
+        if (st) { st.name = name; st.color = color; }
+      } else {
+        state.stages.push({ id: uid('st'), name, color });
+      }
+      document.getElementById('stageEditId').value = '';
+      document.getElementById('stageNameInput').value = '';
+      document.getElementById('btnSaveStage').textContent = 'Adicionar Etapa';
+      document.getElementById('btnCancelEditStage').classList.add('hidden');
+      saveState(); renderAll();
+    };
+    document.getElementById('btnCancelEditStage').onclick = () => {
+      document.getElementById('stageEditId').value = '';
+      document.getElementById('stageNameInput').value = '';
+      document.getElementById('btnSaveStage').textContent = 'Adicionar Etapa';
+      document.getElementById('btnCancelEditStage').classList.add('hidden');
+    };
+
+    // === EXPORTAR RELATÓRIO COM CAPA PERSONALIZADA ===
+    document.getElementById('btnExportReport').onclick = () => {
+      const proj = getActiveProject();
+      const plan = getActivePlan();
+      if (!proj || !plan) { alert('Selecione uma obra e uma planta primeiro.'); return; }
+
+      const primary = proj.colorPrimary || '#2B2623';
+      const accent  = proj.colorAccent  || '#9C523B';
+      const company = proj.companyName  || 'Relatório Técnico';
+      const todayBR = new Date().toLocaleDateString('pt-BR');
+
+      const logoBlock = proj.logoUrl
+        ? `<img src="${proj.logoUrl}" alt="Logo" style="height:48px;max-width:200px;object-fit:contain;" />`
+        : `<div style="display:flex;align-items:center;gap:12px;">
+             <div style="width:40px;height:40px;border-radius:8px;background:${accent};color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;">${company.charAt(0).toUpperCase()}</div>
+             <div>
+               <div style="font-size:18px;font-weight:700;letter-spacing:0.14em;color:#fff;text-transform:uppercase;">${company}</div>
+               <div style="font-size:10px;letter-spacing:0.25em;color:rgba(255,255,255,0.65);text-transform:uppercase;">Acompanhamento de Obra</div>
+             </div>
+           </div>`;
+
+      const coverVisual = proj.coverUrl
+        ? `<div style="position:relative;flex:1;min-height:155mm;overflow:hidden;background:#e2e8f0;">
+             <img src="${proj.coverUrl}" style="width:100%;height:100%;object-fit:cover;display:block;" />
+             <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05) 55%, transparent);"></div>
+             <div style="position:absolute;bottom:32px;left:48px;right:48px;color:#fff;">
+               <div style="display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;padding:5px 12px;border-radius:999px;background:${accent};margin-bottom:10px;">Relatório Fotográfico</div>
+               <h1 style="font-size:34px;font-weight:800;margin:0;line-height:1.1;">${proj.name}</h1>
+               ${proj.address ? `<p style="font-size:14px;color:rgba(255,255,255,0.9);margin:6px 0 0;">${proj.address}</p>` : ''}
+             </div>
+           </div>`
+        : `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:48px;background:#F6F3EF;">
+             <div style="display:inline-block;width:fit-content;font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;padding:6px 14px;border-radius:999px;background:${accent};color:#fff;margin-bottom:16px;">Relatório Fotográfico</div>
+             <h1 style="font-size:40px;font-weight:800;margin:0;color:${primary};line-height:1.1;">${proj.name}</h1>
+             ${proj.address ? `<p style="font-size:16px;color:#475569;margin:10px 0 0;">${proj.address}</p>` : ''}
+           </div>`;
+
+      const pinsHtml = plan.pins.map((p, idx) => {
+        const st = getStage(p.stageId);
+        const photosHtml = (p.photos || []).map(ph => `
+          <figure style="margin:0;width:47%;page-break-inside:avoid;">
+            <img src="${ph.dataUrl}" style="width:100%;height:165px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;display:block;" />
+            <figcaption style="font-size:11px;color:#475569;margin-top:5px;text-align:center;">
+              Data: <strong>${formatDateBR(ph.photoDate || ph.createdAt)}</strong>
+            </figcaption>
+          </figure>
+        `).join('');
+        return `
+          <div style="margin-bottom:18px;padding:16px;border:1px solid #e2e8f0;border-left:5px solid ${accent};border-radius:10px;background:#F8F6F3;page-break-inside:avoid;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <h3 style="margin:0;font-size:15px;font-weight:700;color:${primary};">#${idx + 1} ${p.title}</h3>
+              <span style="font-size:11px;font-weight:700;color:#fff;background:${st.color};padding:3px 10px;border-radius:999px;">${st.name}</span>
+            </div>
+            ${p.room || p.notes ? `<p style="margin:0 0 10px;font-size:12px;color:#475569;">${p.room ? `<strong>Ambiente:</strong> ${p.room}` : ''}${p.room && p.notes ? ' • ' : ''}${p.notes || ''}</p>` : ''}
+            <div style="display:flex;flex-wrap:wrap;gap:14px;">${photosHtml || '<span style="font-size:12px;color:#94a3b8;">Sem fotos anexadas.</span>'}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('printReportArea').innerHTML = `
+        <!-- PÁGINA 1: CAPA -->
+        <section class="report-page" style="display:flex;flex-direction:column;background:#fff;">
+          <div style="padding:36px 48px 28px;background:${primary};color:#fff;display:flex;align-items:center;justify-content:space-between;">
+            ${logoBlock}
+            <div style="text-align:right;">
+              <div style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(255,255,255,0.6);">Documento Técnico</div>
+              <div style="font-size:13px;font-weight:600;">${plan.name}</div>
+            </div>
+          </div>
+          <div style="height:6px;background:${accent};"></div>
+          ${coverVisual}
+          <div style="padding:32px 48px;background:#F6F3EF;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;border-top:1px solid #e2e8f0;">
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#64748b;font-weight:700;">Cliente</div>
+              <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:3px;">${proj.client || '—'}</div>
+            </div>
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#64748b;font-weight:700;">Início da Obra</div>
+              <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:3px;">${proj.startDate ? formatDateBR(proj.startDate) : '—'}</div>
+            </div>
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#64748b;font-weight:700;">Status</div>
+              <div style="font-size:13px;font-weight:700;color:${accent};margin-top:3px;">${proj.status || 'Em andamento'}</div>
+            </div>
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#64748b;font-weight:700;">Emissão</div>
+              <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:3px;">${todayBR}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PÁGINA 2: PLANTA -->
+        <section class="report-page" style="padding:36px 40px;background:#fff;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:24px;border-bottom:2px solid ${accent};">
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.18em;color:#64748b;font-weight:700;">${company} • ${proj.name}</div>
+              <h2 style="font-size:20px;font-weight:700;color:${primary};margin:2px 0 0;">Localização dos Pontos na Planta</h2>
+            </div>
+            <div style="font-size:12px;color:#475569;font-weight:600;">${plan.name}</div>
+          </div>
+          <div style="position:relative;display:inline-block;max-width:100%;">
+            <img src="${plan.imageUrl}" style="max-width:100%;max-height:220mm;border:1px solid #94a3b8;border-radius:6px;display:block;" />
+            ${plan.pins.map((p, idx) => {
+              const st = getStage(p.stageId);
+              return `<div style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:${st.color};color:#fff;font-size:11px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:2px solid #fff;">${idx + 1}</div>`;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- PÁGINAS DE FOTOS -->
+        <section style="padding:36px 40px;background:#fff;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:20px;border-bottom:2px solid ${accent};">
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.18em;color:#64748b;font-weight:700;">${company} • ${proj.name}</div>
+              <h2 style="font-size:20px;font-weight:700;color:${primary};margin:2px 0 0;">Registros Fotográficos por Ponto</h2>
+            </div>
+            <div style="font-size:12px;color:#475569;">${plan.pins.length} ponto(s)</div>
+          </div>
+          ${pinsHtml || '<p style="font-size:13px;color:#64748b;">Nenhum ponto registrado nesta planta.</p>'}
+        </section>
+      `;
+
+      window.print();
+    };
+
+    // === INIT & MIGRAÇÃO ===
+    (async () => {
+      const saved = await loadState();
+      if (saved) {
+        state = {
+          projects: Array.isArray(saved.projects) ? saved.projects : [],
+          activeProjectId: saved.activeProjectId || null,
+          plans: Array.isArray(saved.plans) ? saved.plans : [],
+          activePlanId: saved.activePlanId || null,
+          stages: (saved.stages && saved.stages.length) ? saved.stages : [...DEFAULT_STAGES],
+          batchPhotos: Array.isArray(saved.batchPhotos) ? saved.batchPhotos : []
+        };
+        if (state.plans.some(p => !p.projectId)) {
+          let defProj = state.projects[0];
+          if (!defProj) {
+            defProj = { id: uid('proj'), name: 'Obra Principal', client: '', address: '', startDate: '', status: 'Em andamento', colorPrimary: '#2B2623', colorAccent: '#9C523B' };
+            state.projects.push(defProj);
+          }
+          state.plans.forEach(p => { if (!p.projectId) p.projectId = defProj.id; });
+          state.activeProjectId = defProj.id;
+        }
+        if (state.projects.length > 0 && !state.activeProjectId) state.activeProjectId = state.projects[0].id;
+        ui.tab = state.projects.length > 0 ? 'plan' : 'projects';
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
